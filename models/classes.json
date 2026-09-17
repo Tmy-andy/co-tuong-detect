@@ -1,0 +1,1 @@
+{"classes": ["b_jiang", "b_ju", "b_ma", "b_pao", "b_shi", "b_xiang", "b_zu", "grid", "r_bing", "r_ju", "r_ma", "r_pao", "r_shi", "r_shuai", "r_xiang", "unknown"], "mean": [0.44999998807907104, 0.44999998807907104, 0.44999998807907104], "std": [0.25, 0.25, 0.25], "input": 64}

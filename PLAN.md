@@ -107,5 +107,71 @@ Quy ước tên: `nghieng`/`thang` góc quay · `cotay` tay che · `rung` camera
 
 Video `rung` cần đủ 3 thứ chưa có ở v1: track homography mỗi frame, model chịu được quân dày nhìn xiên ở 640×360, và tự nhận hướng bàn. Làm sau khi 7 video kia chạy ổn.
 
-## 9. Việc tiếp theo
-- Giai đoạn 0 bắt đầu với `real/sample-thang-cotay.mp4` và `app-rec/2.mp4` (2 case dễ nhất, 2 domain), rồi mở rộng dần sang 5 video còn lại.
+## 9. Kết quả giai đoạn 0 (prototype Python, `proto/`)
+
+Pipeline đã chạy end-to-end trên 7/8 video: căn lưới 4 góc + snap tự động → warp → Hough tìm đĩa (bán kính bó quanh R tham chiếu, bù offset quân dày) → màu theo mực/đĩa → loại quân bằng kNN vùng chữ (template từ frame mẫu của chính video) → ô không rõ (tay che) làm wildcard → suy chuỗi ≤4 nước hợp lệ → resync có nhận diện quay về thế cũ.
+
+| Video | Nước | Resync | Ghi chú |
+|---|---|---|---|
+| app-rec/1 | 5 | 0 | |
+| app-rec/2 | 25 | 0 | state cuối khớp video |
+| app-rec/3 | 10 | 5 | đĩa gỗ cùng màu, mực nâu/đỏ khó tách |
+| real/thang-cotay | 69 | 8 | 9.6 phút; 2 resync là "quay về thế cũ" của video phân tích (đúng); state cuối khớp video |
+| real/thang-cotay-2 | 22 | 1 | |
+| real/nghieng-khuat-bayco | 13 | 7 | blitz ~1 nước/giây, tay che liên tục |
+| real/nghieng-khuat-che | 3 | 5 | vải nhăn, mực đỏ nhạt, tay luôn ở gần bàn |
+
+Kết luận: kiến trúc đúng; điểm nghẽn là **classifier** (kNN template + quy tắc màu thủ công) và **phát hiện che**. Cả hai đều là việc của model huấn luyện ở giai đoạn 1. Các cơ chế tracker (wildcard, k-ply, resync theo lịch sử) giữ nguyên sang Kotlin.
+
+Đã có sẵn cho giai đoạn 1: `proto/run.py --export` xuất crop 64×64 có nhãn từ các state đã commit (nhãn sạch vì đã qua kiểm tra luật) → `dataset_auto/`, ~21.8k crop, 15 lớp, 6 kiểu bàn.
+
+## 10. Giai đoạn 1 — trạng thái
+
+Đầu vào đổi thành **link YouTube** (`proto/fetch.py`, yt-dlp, chỉ tải luồng video ≤1080p, không cần ffmpeg).
+
+Đã làm:
+- `proto/autogrid.py` — tự căn lưới: LSD → 2 chùm đường → điểm tụ → khử phối cảnh → ứng viên lưới từ chu kỳ vị trí quân + chu kỳ biên → chấm điểm theo hoa văn bàn (10 ngang, cột bị sông cắt, chéo cung, phạt lòng sông và nửa ô ngoài biên) + đĩa quân rơi đúng giao điểm → refine. Kết quả trên 7 video mẫu: **5/7 đúng** (≤8 px), 2 video nghiêng+khuất sai (bayco 56 px, che hỏng) → vẫn kéo tay. Dùng: `calib.py --auto` (quét vài frame, chọn frame điểm cao nhất).
+- `proto/ingest.py` — link/file → tự căn lưới ở frame có **thế khởi đầu** (kiểm tra bằng Hough 32 quân) → chạy pipeline → export nhãn. Chỉ dùng được với video bắt đầu từ thế khởi đầu, camera/app tĩnh.
+- `proto/train.py` + `classify.CnnClassifier` + `run.py --model` — CNN 4 block (~200k tham số), 16 lớp (15 + `unknown` = ô bị che), augment xoay 360°/scale/màu/mờ. Data: `dataset_auto/` từ 7 video mẫu (~10k crop sau cân bằng).
+
+Vòng data thứ 2 (2026-09-16/17): người dùng gửi 23 link YouTube. YouTube chặn "not a bot" với client web sau vài chục lượt tải → `fetch.py` fallback client `android` (chỉ 360p). Kết quả `ingest`: 9/23 vào pipeline ngay (có thế khởi đầu trong 120 s đầu), 14 video bắt đầu giữa ván/intro dài → quét mở rộng cả video.
+
+Sửa quan trọng trong vòng này:
+- Màu quân **thích nghi theo video** (`classify.ColorModel`): centroid đặc trưng màu mực/đĩa của 2 bên học từ frame thế khởi đầu, phân loại bằng centroid gần nhất; heuristic cố định chỉ còn dùng để biểu quyết bên nào đỏ. Lý do: ngưỡng cố định không thể đúng cho mọi bộ quân (mực nâu trên gỗ sáng, đĩa xám chữ trắng, hai bên cùng bộ chữ khác màu...).
+- Chỉ xuất nhãn từ state đã đi ≥ 3 nước hợp lệ kể từ resync gần nhất (tránh nhiễu nhãn ở video giảng bài nhảy thế).
+
+kNN pipeline sau sửa (nước/resync): 1: 5/0 · 2: 25/0 · 3: 14/4 · thang: 66/7 · thang-2: 22/1 · bayco: 14/5 · che: 9/4 · xfX: 150/14 · 63It: 103/4 · O4x: 72/9 · 4y8k: 19/0 · OkJ7: 41/0 · cUQK: 37/0 · jqp5: 47/0 · RD_t: 104/0 · 67-e: 33/8.
+
+Dataset sau vòng 2: 16 video, ~80k crop (29.5k sau cân bằng), 16 lớp.
+
+Số đo CNN (giữ lại 2 video để đo, train 25 epoch):
+
+| Video giữ lại | Vòng 1 (6 video) | Vòng 2 (14 video) |
+|---|---|---|
+| app-rec/3 (accuracy ô) | 86% | **100%** |
+| thang-cotay-2 (accuracy ô) | 60% | **77.8%** |
+| app-rec/3 chạy end-to-end bằng CNN | 0 nước | **23 nước / 0 resync** (kNN: 14/4) |
+| thang-cotay-2 end-to-end bằng CNN | 0 nước | 0 nước |
+
+Kết luận vòng 2: CNN đã **vượt kNN trên kiểu app chưa từng thấy**; bàn thật vẫn thiếu data (đa số link là app).
+
+Vòng 3 (2026-09-17): 13 video không có thế khởi đầu → `ingest.py` fallback chạy **CNN cho cả video** (không cần template). 3 video dài ra nhãn: `e7zO` 168 nước/0 resync, `bMun` 249/0, `IVJq` (bàn thật, tay che 25% frame) 150/2 → +69k crop. 8 shorts 360p overlay dày: 0 nước (Hough chỉ thấy 8–13 quân, lưới sai); 2 shorts không dò được lưới. Nới điều kiện lập state đầu tiên (vote 12 frame, chấp nhận ≤2 ô không rõ) để CNN chạy được khi tay che rải rác.
+
+Dataset sau vòng 3: **19 video, ~146k crop** (43k sau cân bằng), 16 lớp. Model final: `models/cell_cnn.pt` + `.onnx` (665 KB).
+
+| Đo (holdout 3 video, 25 epoch) | Accuracy ô | End-to-end bằng model holdout |
+|---|---|---|
+| app-rec/3 | 100% | 23 nước / 0 resync (kNN 14/4) |
+| IVJq (bàn thật, chưa học) | 95.5% | **139 nước / 29 resync** (kNN: không chạy được vì không có thế khởi đầu) |
+| thang-cotay-2 (kem trên kem) | 72% | 0 nước (kNN 22/1) |
+
+Model final trên 7 video mẫu (nước/resync, so với kNN): 1: 5/0 (5/0) · 2: 25/0 (25/0) · 3: 23/0 (14/4) · thang: 70/6 (66/7) · thang-2: 21/1 (22/1) · bayco: 22/3 (14/5) · che: 0 (9/4).
+
+Kết luận vòng 3: CNN ngang hoặc hơn kNN ở 6/7 video mẫu và chạy được video giữa ván; kNN vẫn cần cho kiểu bàn CNN chưa học (thang-2, che). Hybrid giữ nguyên: có thế khởi đầu → kNN theo video, không có → CNN; về lâu dài CNN thay hẳn khi đủ kiểu bàn thật.
+
+## 11. Việc tiếp theo
+- Thu thêm **bàn thật** nhiều kiểu quân (đặc biệt quân kem/gỗ trên nền sáng): giờ không cần thế khởi đầu nữa, `ingest.py` tự chạy CNN. Vòng lặp: link → ingest → train → đo holdout.
+- Shorts 360p overlay dày: cần lọc ứng viên lưới bằng CNN (đếm quân nhận ra được) thay vì Hough.
+- Muốn tải 720p thay vì 360p: cần cookie đăng nhập YouTube của người dùng (`yt-dlp --cookies-from-browser`), chưa dùng vì là dữ liệu tài khoản.
+- Tự căn lưới v2 cho bàn nghiêng/khuất: model keypoint hoặc dùng CNN nhận quân để lấy điểm tựa.
+- Xuất TFLite: hiện có ONNX (`models/cell_cnn.onnx`); chuyển sang TFLite khi bắt đầu giai đoạn 2 (Android).
