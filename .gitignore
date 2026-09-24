@@ -11,3 +11,5 @@ out/
 dataset_auto/
 calib/*.jpg
 models_tmp/
+tools/*.log
+tools/dist/*.apk

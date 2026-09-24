@@ -11,11 +11,13 @@
 |---|---|---|
 | Taxonomy 15 lớp (14 quân + `grid` trống) | Có | Giữ nguyên tên lớp |
 | Logic diff state → nước đi, check luật (`savePath`, `CalculateTrace`) | Ý tưởng | Viết lại Kotlin, mở rộng luật đầy đủ |
-| Dataset 384 ảnh | Seed | Một bàn, một ánh sáng — không đủ |
+| Dataset 384 ảnh | Không | Một bàn, một ánh sáng — thay bằng `dataset_auto/` (auto-label từ video) |
 | `new_model_v2.h5` | Không | Input 56×56, dataset quá nhỏ, `predict_classes` đã bị bỏ ở TF2 |
 | HoughCircles bán kính cố định 18px | Không | Không chịu được góc xiên / scale khác |
 | MySQL, `Test_Image`, camera IP, `AdjustCameraLocation.py` | Không | |
-| `cnn_model.py` | Tham khảo | Train lại bằng PyTorch/Keras mới |
+| `cnn_model.py` | Không | Thay bằng `proto/train.py` (PyTorch) |
+
+Code, model và ảnh gốc (`real_time_test.py`, `AdjustCameraLocation.py`, `CNN_Classification_Model/`, `h5_file/`, `Sources/`, `Dataset/`) đã xoá khỏi thư mục làm việc ngày 2026-09-24; bản cũ còn trong lịch sử git.
 
 ## 3. Pipeline
 
@@ -24,7 +26,7 @@ Video → decode frame (~4 fps)
       → xác định 4 góc bàn
       → perspective warp về ảnh chuẩn (900×1000, lưới 9×10)
       → crop 90 giao điểm (64×64)
-      → TFLite classifier 15 lớp (batch 90)
+      → CNN ONNX 16 lớp (15 + `unknown` = ô bị che), batch 90
       → board state (90 ô)
       → lọc state ổn định (N frame liên tiếp giống nhau → loại frame tay che)
       → diff với state đã commit → suy ra nước đi → validate luật
@@ -35,7 +37,7 @@ Video → decode frame (~4 fps)
 - v1: người dùng tua tới frame thấy rõ bàn, kéo 4 góc của lưới 9×10 overlay cho khớp. Góc được phép nằm ngoài khung hình (xử lý `khuat`). Homography tính từ 4 góc lưới.
 - Video tĩnh (`thang`, `nghieng` không rung): một homography dùng cho cả video.
 - Video `rung`: track homography mỗi frame bằng feature matching (ORB + RANSAC) trên texture bàn so với frame tham chiếu; mất track → giữ homography cũ, cho người dùng chỉnh lại.
-- v2: model keypoint TFLite tự detect góc/giao điểm → bỏ bước kéo tay.
+- v2: model keypoint tự detect góc/giao điểm → bỏ bước kéo tay.
 
 ### 3.2 Classifier
 - Input 64×64 RGB, 15 lớp. MobileNetV3-Small hoặc CNN nhỏ 4 conv. Mục tiêu < 2 MB, < 5 ms/ô CPU.
@@ -53,28 +55,31 @@ Video → decode frame (~4 fps)
 - Không giả định ván bắt đầu từ thế khởi đầu: replay bắt đầu từ state ổn định đầu tiên nhận diện được.
 
 ### 3.4 Replay + export MP4
-- Board UI vẽ bằng Compose Canvas, animation từng nước.
-- Export: render từng frame replay ra Bitmap → MediaCodec H.264 qua Surface → MediaMuxer → MP4.
+- Bàn cờ vẽ bằng `android.graphics` (`BoardRenderer`), màn hình Compose và video xuất ra dùng chung một hàm vẽ.
+- Animation: quân trượt theo quãng đường (220 ms + 55 ms/ô, FastOutSlowIn), quân bị ăn mờ ở 15% cuối; lùi/tua/chọn nước thì hiện thẳng thế cờ. Tốc độ 0,25×–3×.
+- Biên bản theo ký pháp WXF (`core/Notation.kt`): `1. C2=5 H8+7`, hai quân cùng cột dùng `+`/`-`, ≥3 tốt cùng cột đánh số.
+- Export: render từng frame ra Bitmap → I420 → `MediaCodec` H.264 (ghi qua `getInputImage`, tự đặt pts) → `MediaMuxer` → `Movies/CoTuong/` (Android ≤ 9: thư mục riêng của app). 720×880, 30 fps, theo tốc độ đang chọn.
 - Không dùng MediaProjection (screen record): cần permission runtime, chất lượng phụ thuộc màn hình, không chạy nền được.
 
-## 4. Stack đề xuất
+## 4. Stack
 - Kotlin + Jetpack Compose, minSdk 26.
-- Decode video: `MediaMetadataRetriever` (đơn giản) hoặc `MediaCodec` (nhanh hơn).
-- Warp: `android.graphics.Matrix.setPolyToPoly` (perspective 4 điểm) — chưa cần OpenCV ở v1.
-- Inference: LiteRT (TensorFlow Lite) + GPU/NNAPI delegate.
+- Lấy video: NewPipeExtractor + OkHttp (YouTube, trên máy) hoặc file chọn từ máy.
+- Decode video: `MediaCodec` tuần tự trên luồng riêng; `MediaMetadataRetriever` chỉ cho frame xem trước.
+- Warp: homography 4 góc, lấy mẫu 90 ô thẳng từ YUV — chưa cần OpenCV.
+- Inference: ONNX Runtime Android + NNAPI, chạy thẳng `cell_cnn.onnx` (bỏ bước TFLite).
 - Export: `MediaCodec` + `MediaMuxer`.
-- Training (desktop): Python, PyTorch → ONNX → TFLite, hoặc Keras → TFLite.
+- Training (desktop): Python, PyTorch → ONNX.
 - OpenCV Android SDK chỉ thêm khi cần auto corner detection cổ điển.
 
 ## 5. Giai đoạn
 
-| Giai đoạn | Việc | Đầu ra |
-|---|---|---|
-| 0. Prototype Python | Pipeline mục 3 trên desktop với video thật, chạm 4 góc thủ công | Xác nhận khả thi, số accuracy, move list từ video mẫu |
-| 1. Dataset + model | Thu video, auto-label, train, export TFLite | `model.tflite` + accuracy theo từng domain |
-| 2. App core | Import video, chọn góc, inference, move list | APK chạy end-to-end (chưa export) |
-| 3. Replay + export | Board UI, animation, MP4 | APK hoàn chỉnh |
-| 4. Auto corner (tùy chọn) | Keypoint model | Bỏ bước chạm tay |
+| Giai đoạn | Việc | Đầu ra | Trạng thái |
+|---|---|---|---|
+| 0. Prototype Python | Pipeline mục 3 trên desktop với video thật, chạm 4 góc thủ công | Xác nhận khả thi, số accuracy, move list từ video mẫu | Xong (mục 9) |
+| 1. Dataset + model | Thu video, auto-label, train, export ONNX | `cell_cnn.onnx` + accuracy theo từng domain | Xong (mục 10); `harvest.py` chạy tiếp để thêm bàn thật |
+| 2. App core | Import video, chọn góc, inference, move list | APK chạy end-to-end (chưa export) | Xong v1 (mục 11) |
+| 3. Replay + export | Board UI, animation, MP4 | APK hoàn chỉnh | Xong (mục 11) |
+| 4. Auto corner (tùy chọn) | Keypoint model | Bỏ bước chạm tay | Chưa |
 
 Giai đoạn 0 làm trước Android: vòng lặp thử nghiệm nhanh hơn nhiều lần và tận dụng được code Python của repo.
 
@@ -169,9 +174,44 @@ Model final trên 7 video mẫu (nước/resync, so với kNN): 1: 5/0 (5/0) · 
 
 Kết luận vòng 3: CNN ngang hoặc hơn kNN ở 6/7 video mẫu và chạy được video giữa ván; kNN vẫn cần cho kiểu bàn CNN chưa học (thang-2, che). Hybrid giữ nguyên: có thế khởi đầu → kNN theo video, không có → CNN; về lâu dài CNN thay hẳn khi đủ kiểu bàn thật.
 
-## 11. Việc tiếp theo
-- Thu thêm **bàn thật** nhiều kiểu quân (đặc biệt quân kem/gỗ trên nền sáng): giờ không cần thế khởi đầu nữa, `ingest.py` tự chạy CNN. Vòng lặp: link → ingest → train → đo holdout.
+Vòng 4 (2026-09-17): `proto/harvest.py` tự tìm YouTube theo từ khoá bàn thật → tải → ingest → giữ video ≥30 nước (video kém giữ file, xoá crop). Lượt đầu 11 ứng viên: giữ 2 (`zQ8` 116 nước, `Cj1` 192 nước); 3 video "街头象棋" (bàn vải trải sàn, góc quay sát mặt bàn, tràn khung, quân xa ~15 px) → tự căn lưới sai, 0 nước — nhóm v2; 5 video bị YouTube chặn bot (chặn theo IP, hết sau vài giờ). Thêm: state đầu bỏ qua dải biên bị khuất (cột/hàng ngoài cùng ngoài khung) → video app cắt mất một cột từ 0 lên 40 nước/6 resync.
+
+Holdout với 21 video (3 giữ lại): app 3 **99.8%**, IVJq bàn thật **97.4%**, thang-2 **76.6%** (nhầm chủ yếu quân → `unknown`, tức thiếu tự tin chứ không sai loại). Model final 21 video: `models/cell_cnn.pt` + `.onnx`.
+
+## 11. Giai đoạn 2–3 — app Android (bắt đầu 2026-09-17)
+
+Quyết định: sang giai đoạn 2 vì nhận diện đã đủ để xây app quanh nó; rủi ro chưa lộ nằm ở phía thiết bị. Data engine (`harvest.py`) chạy song song bất cứ lúc nào.
+
+Stack: Kotlin + Jetpack Compose, minSdk 26, **ONNX Runtime Android** (chạy thẳng `cell_cnn.onnx`, bỏ bước TFLite), NewPipeExtractor + OkHttp lấy luồng YouTube trên máy, `MediaMetadataRetriever` đọc frame, `Matrix.setPolyToPoly` warp phối cảnh. Toolchain portable không cần admin: `tools/setup_android.ps1` (JDK 17, cmdline-tools + platform 35, Gradle 8.10.2 vào `%LOCALAPPDATA%\Android`); build/cài lên LDPlayer: `tools/build_android.ps1 -Install`.
+
+Cấu trúc `android/`:
+- `core/` — Kotlin thuần: `Board.kt` (luật, port 1:1 `board.py`), `MoveTracker.kt` (port `moves.py`, thêm `timeline` = thế cờ sau từng nước/resync cho replay), `Notation.kt` (ký pháp WXF), `Geometry.kt` (lưới chuẩn + homography DLT). Test `GoldenTrackerTest`: replay chuỗi state Python (`run.py --dump-states`) phải ra đúng move list + timeline khớp state cuối; test WXF.
+- `app/` — `Source.kt` (YouTube + frame), `Vision.kt` (warp, CNN ONNX, snap), `Pipeline.kt`, `Replay.kt` (bàn cờ, phát lại, tốc độ, biên bản WXF), `Export.kt` (xuất MP4), `MainActivity.kt` (link/file → kéo 4 góc + snap → chạy → phát lại/tải video).
+
+Chưa có trong app: gate che theo frame, bù offset quân dày, tự căn lưới.
+
+Tối ưu tốc độ (2026-09-23), đo trên LDPlayer x86 với `sample/app-rec/2.mp4` (46 s):
+
+| Bước | Tốc độ | Ghi chú |
+|---|---|---|
+| Bản đầu: `MediaMetadataRetriever.getFrameAtTime` mỗi frame + warp bitmap + CNN 90 ô | 0,08× | seek phải giải mã lại từ keyframe |
+| Giải mã tuần tự MediaCodec | 0,6× | |
+| Lấy mẫu 90 ô thẳng từ YUV qua bảng pixel dựng sẵn (4 góc cố định) | 0,6× → lấy mẫu 240 ms còn 4 ms | CNN thành nút thắt |
+| CNN chỉ chạy lại ô có pixel đổi + NNAPI | ~1,0× | CNN 950 ms → 85 ms |
+| Giải mã chạy luồng riêng, chồng lấn với CNN | **1,2×** | còn lại: chờ giải mã 110 ms/frame |
+
+Kết quả nhận diện không đổi: 25 nước / 0 resync, khớp đúng bản Python. Tải video: 480p + 4 luồng Range song song (YouTube bóp băng thông theo từng kết nối).
+
+UX căn lưới: kính lúp phóng 3× khi kéo góc, thả tay tự snap, chip TL/TR/BR/BL + nút mũi tên chỉnh từng 2 px.
+
+Giai đoạn 3 (2026-09-24): replay + xuất MP4 như mục 3.4; log nước đi lúc đang chạy đã ẩn, chỉ còn biên bản WXF. Đo trên LDPlayer với `app-rec/2.mp4` (25 nước): video 1× dài 29,8 s, 2× dài 15,9 s; xuất mất ~46 s.
+
+Lỗi đã gặp: tải YouTube trên điện thoại một lần báo "The page needs to be reloaded." (thông báo của YouTube, qua NewPipeExtractor v0.26.5 — bản mới nhất). Không tái hiện được trên LDPlayer lẫn desktop cùng link; `MainActivity.fetch` đã `Log.e` stack trace để lấy logcat khi gặp lại.
+
+## 12. Việc tiếp theo
+- Chạy `harvest.py` định kỳ (mỗi lượt ≤20 video, cách nhau vài giờ để tránh chặn bot) tới khi bàn thật đủ nhiều kiểu; đo holdout sau mỗi lượt.
+- Tự căn lưới v2 (keypoint model) cho bàn góc thấp/tràn khung: 3 video 街头象棋 đã có sẵn trong `sample/yt/` làm test.
 - Shorts 360p overlay dày: cần lọc ứng viên lưới bằng CNN (đếm quân nhận ra được) thay vì Hough.
 - Muốn tải 720p thay vì 360p: cần cookie đăng nhập YouTube của người dùng (`yt-dlp --cookies-from-browser`), chưa dùng vì là dữ liệu tài khoản.
 - Tự căn lưới v2 cho bàn nghiêng/khuất: model keypoint hoặc dùng CNN nhận quân để lấy điểm tựa.
-- Xuất TFLite: hiện có ONNX (`models/cell_cnn.onnx`); chuyển sang TFLite khi bắt đầu giai đoạn 2 (Android).
+- App: gate che theo frame, bù offset quân dày, tự căn lưới (port `autogrid.py`) để bỏ bước kéo 4 góc.

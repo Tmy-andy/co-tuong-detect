@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cờ tướng detect - tải APK</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px 16px; background: #f5f1e8; color: #222; }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: #666; margin-bottom: 20px; }
+  a.btn { display: block; text-align: center; background: #b3261e; color: #fff; text-decoration: none; font-size: 1.2rem; padding: 16px; border-radius: 12px; margin: 16px 0; }
+  ol { padding-left: 20px; line-height: 1.6; }
+  code { background: #eee; padding: 1px 5px; border-radius: 4px; }
+  .meta { font-size: .9rem; color: #555; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cờ tướng detect</h1>
+  <div class="sub">Bản thử nghiệm - nhận link YouTube, nhận diện nước đi trên điện thoại</div>
+  <a class="btn" href="cotuong-release.apk" download>Tải APK</a>
+  <div class="meta" id="meta"></div>
+  <h3>Cài đặt</h3>
+  <ol>
+    <li>Tải xong, mở file APK; Android hỏi "cài ứng dụng không rõ nguồn gốc" → cho phép với trình duyệt.</li>
+    <li>Nếu <b>Play Protect</b> chặn: bấm <b>Chi tiết khác</b> → <b>Vẫn cài đặt</b>. Không có nút đó thì mở <b>Play Store → ảnh đại diện → Play Protect → ⚙ → tắt "Quét ứng dụng bằng Play Protect"</b>, cài xong bật lại.</li>
+    <li>Mở app, dán link YouTube (video bàn cờ nhìn rõ, ít bị che), bấm <b>Tải</b>.</li>
+    <li>Kéo 4 chấm đỏ vào 4 giao điểm ngoài cùng của lưới bàn cờ — khi kéo có <b>kính lúp</b> phóng to; thả tay là tự snap. Chỉnh từng pixel bằng chip <b>TL/TR/BR/BL</b> + nút mũi tên.</li>
+    <li>Bấm <b>Chạy nhận diện</b>, chờ; nước đi hiện ở dưới (Đ = đỏ, X = đen, ký hiệu ICCS).</li>
+  </ol>
+  <h3>Giới hạn bản này</h3>
+  <ol>
+    <li>Tải video: 480p, 4 luồng song song.</li>
+    <li>Nhận diện nhanh hơn thời gian thật (≈1,2× trên máy ảo, điện thoại thường nhanh hơn); chưa có phát lại/xuất video.</li>
+    <li>Bàn nghiêng nhiều hoặc bị khuất góc thì phải kéo 4 góc kỹ.</li>
+  </ol>
+</main>
+<script>
+  fetch('cotuong-release.apk', { method: 'HEAD' }).then(r => {
+    const mb = (parseInt(r.headers.get('content-length') || '0', 10) / 1048576).toFixed(1);
+    const d = r.headers.get('last-modified') ? new Date(r.headers.get('last-modified')).toLocaleString('vi-VN') : '';
+    document.getElementById('meta').textContent = `Kích thước ${mb} MB · build ${d}`;
+  }).catch(() => {});
+</script>
+</body>
+</html>

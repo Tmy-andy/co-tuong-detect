@@ -59,6 +59,7 @@ def main():
     ap.add_argument("--min-conf", type=float, default=0.35, help="ô dưới ngưỡng này coi là không rõ")
     ap.add_argument("--export", help="thư mục xuất crop ô có nhãn (dataset cho giai đoạn 1)")
     ap.add_argument("--model", help="thư mục model CNN (models/); bỏ trống = kNN template từ frame mẫu")
+    ap.add_argument("--dump-states", action="store_true", help="ghi out/<tag>.states.jsonl (t, state) làm dữ liệu test cho bản port Kotlin")
     ap.add_argument("--export-every", type=float, default=3.0, help="giây tối thiểu giữa 2 lần xuất cùng một state")
     a = ap.parse_args()
 
@@ -83,6 +84,7 @@ def main():
     if a.debug:
         os.makedirs(dbg_dir, exist_ok=True)
     tracker = moves.MoveTracker()
+    dump = open(os.path.join("out", tag + ".states.jsonl"), "w", encoding="utf-8") if a.dump_states else None
     gate = occlusion.CleanGate()
     n_occluded = 0
     last_export = (None, -1e9)
@@ -105,6 +107,8 @@ def main():
         n_committed = sum(1 for row in tracker.committed for x in row if x) if tracker.committed else 0
         if n_pieces < 4 or n_pieces < 0.6 * n_committed:
             continue    # không thấy bàn / bị che gần hết
+        if dump:
+            dump.write(json.dumps(dict(t=round(t, 3), state=["".join(c or "." for c in row) for row in state])) + chr(10))
         tracker.feed(t, state)
         if a.show:
             img = draw_state(canon, state, conf, rab)
@@ -128,6 +132,8 @@ def main():
                         draw_state(canon, state, conf, rab), [cv2.IMWRITE_JPEG_QUALITY, 80])
     if a.show:
         cv2.destroyAllWindows()
+    if dump:
+        dump.close()
     el = time.time() - t0
     print(f"{n} frame ({n_occluded} bị che), {el:.1f}s ({n/el:.1f} fps). {len(tracker.moves)} nước, {len(tracker.events)} resync"
           + (f", xuất {n_export} crop" if a.export else ""))

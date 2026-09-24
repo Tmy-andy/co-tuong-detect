@@ -51,7 +51,7 @@ class MoveTracker:
             return
         if self.committed is None and len(self.long_window) >= 6:
             first = vote(self.long_window, 3)
-            if first is not None and sum(x == board.UNKNOWN for row in first for x in row) <= 2:
+            if first is not None and self._unknown_ok(first):
                 stable = tuple(tuple("" if x == board.UNKNOWN else x for x in row) for row in first)
                 self.window.clear()
                 self.window.extend([stable] * self.window.maxlen)
@@ -98,6 +98,20 @@ class MoveTracker:
             self.unexplained += 1
         if self.unexplained >= self.resync_after_states or t - self.unexplained_since >= self.resync_after:
             self._resync(t, stable, f"{self.unexplained} state, {t - self.unexplained_since:.1f}s")
+
+    @staticmethod
+    def _unknown_ok(state):
+        # Bỏ qua dải biên bị khuất (cột 0/8 hoặc hàng 0/9 có ≥8 ô không rõ), phần còn lại ≤2 ô không rõ
+        unk = {(f, r) for r in range(board.RANKS) for f in range(board.FILES) if state[r][f] == board.UNKNOWN}
+        for f in (0, board.FILES - 1):
+            col = {(f, r) for r in range(board.RANKS)}
+            if len(unk & col) >= 8:
+                unk -= col
+        for r in (0, board.RANKS - 1):
+            row = {(f, r) for f in range(board.FILES)}
+            if len(unk & row) >= 7:
+                unk -= row
+        return len(unk) <= 2
 
     def _only_vanished(self, state):
         d = board.diff_cells(self.committed, state)

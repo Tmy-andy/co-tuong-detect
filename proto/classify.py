@@ -94,7 +94,7 @@ def color_features(crop):
 
 
 class ColorModel:
-    # Centroid đỏ/đen học từ frame mẫu của chính video; phân loại theo khoảng cách chuẩn hoá
+    # Centroid đỏ/đen học từ frame mẫu của video; phân loại theo khoảng cách chuẩn hoá
     def __init__(self, red_feats, black_feats):
         self.red = np.mean(red_feats, axis=0)
         self.black = np.mean(black_feats, axis=0)
@@ -137,7 +137,7 @@ def _redness(crop):
 
 
 def detect_red_at_bottom(canon):
-    # Bên nào đỏ: biểu quyết heuristic màu trên các quân của mỗi nửa bàn; hoà thì so độ đỏ trung bình
+    # Bên đỏ: biểu quyết heuristic màu trên các quân của mỗi nửa bàn; hoà thì so độ đỏ trung bình
     pieces = assign_to_cells(detect_pieces(canon))
     top = [(f, r) for (f, r) in pieces if r <= 4]
     bot = [(f, r) for (f, r) in pieces if r >= 5]

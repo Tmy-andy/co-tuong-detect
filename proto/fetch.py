@@ -4,7 +4,7 @@ import yt_dlp
 
 
 def fetch(url, out_dir="sample/yt", max_height=1080, clients=("web", "android")):
-    # Thử client web trước; bị chặn "not a bot" thì fallback client android (thường chỉ có 360p)
+    # Thử client web trước; bị chặn "not a bot" thì fallback client android (thường chỉ 360p)
     os.makedirs(out_dir, exist_ok=True)
     last = None
     for client in clients:
