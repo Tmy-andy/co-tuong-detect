@@ -21,6 +21,21 @@ class YuvFrame(
     }
 }
 
+// Displayed coords -> source coords (undo rotation metadata)
+internal fun toSource(fr: YuvFrame, x: Double, y: Double): Pair<Double, Double> = when (fr.rotation) {
+    90 -> y to (fr.height - 1 - x)
+    180 -> (fr.width - 1 - x) to (fr.height - 1 - y)
+    270 -> (fr.width - 1 - y) to x
+    else -> x to y
+}
+
+// Bilinear read of an 8-bit plane; fx/fy are 0..256 weights toward the +dx/+dy neighbour
+internal fun lerp(b: ByteArray, i: Int, dx: Int, dy: Int, fx: Int, fy: Int): Int {
+    val a = (b[i].toInt() and 0xff) * (256 - fx) + (b[i + dx].toInt() and 0xff) * fx
+    val c = (b[i + dy].toInt() and 0xff) * (256 - fx) + (b[i + dy + dx].toInt() and 0xff) * fx
+    return (a * (256 - fy) + c * fy) shr 16
+}
+
 // Cell sampler with a precomputed pixel map: corners are fixed, so source indices are built once
 class CellSampler(
     frame: YuvFrame, corners: DoubleArray, offsetX: Int, offsetY: Int,
@@ -30,6 +45,12 @@ class CellSampler(
     private val perCell = out * out
     private val yIdx = IntArray(n * perCell)
     private val uvIdx = IntArray(n * perCell)
+    // Bilinear weights (0..256) toward the right/lower neighbour, for luma and chroma
+    private val yFx = ShortArray(n * perCell); private val yFy = ShortArray(n * perCell)
+    private val uvFx = ShortArray(n * perCell); private val uvFy = ShortArray(n * perCell)
+    private val yStride = frame.yStride
+    private val uvStride = frame.uvStride
+    private val uvPs = frame.uvPixelStride
 
     init {
         val inv = Homography.fromCorners(corners).inverse()
@@ -46,23 +67,23 @@ class CellSampler(
                     val dx = (inv.m[0] * xc + inv.m[1] * yc + inv.m[2]) / w
                     val dy = (inv.m[3] * xc + inv.m[4] * yc + inv.m[5]) / w
                     val (sx, sy) = toSource(frame, dx, dy)
-                    val xx = sx.coerceIn(0, frame.width - 1); val yy = sy.coerceIn(0, frame.height - 1)
                     val o = base + j * out + i
-                    yIdx[o] = yy * frame.yStride + xx
-                    uvIdx[o] = (yy / 2) * frame.uvStride + (xx / 2) * frame.uvPixelStride
+                    val lx = sx.coerceIn(0.0, frame.width - 1.001); val ly = sy.coerceIn(0.0, frame.height - 1.001)
+                    val x0 = lx.toInt(); val y0 = ly.toInt()
+                    yIdx[o] = y0 * frame.yStride + x0
+                    yFx[o] = ((lx - x0) * 256).toInt().toShort(); yFy[o] = ((ly - y0) * 256).toInt().toShort()
+                    // Chroma sample centres sit between luma pairs
+                    val cw = frame.width / 2; val ch = frame.height / 2
+                    val cx2 = (lx / 2 - 0.25).coerceIn(0.0, cw - 1.001); val cy2 = (ly / 2 - 0.25).coerceIn(0.0, ch - 1.001)
+                    val u0 = cx2.toInt(); val v0 = cy2.toInt()
+                    uvIdx[o] = v0 * frame.uvStride + u0 * frame.uvPixelStride
+                    uvFx[o] = ((cx2 - u0) * 256).toInt().toShort(); uvFy[o] = ((cy2 - v0) * 256).toInt().toShort()
                 }
             }
             k++
         }
     }
 
-    // Displayed coords -> source coords (undo rotation metadata)
-    private fun toSource(fr: YuvFrame, x: Double, y: Double): Pair<Int, Int> = when (fr.rotation) {
-        90 -> y.toInt() to (fr.height - 1 - x.toInt())
-        180 -> (fr.width - 1 - x.toInt()) to (fr.height - 1 - y.toInt())
-        270 -> (fr.width - 1 - y.toInt()) to x.toInt()
-        else -> x.toInt() to y.toInt()
-    }
 
     // Fill NCHW float tensor for all 90 cells from this frame
     fun fill(frame: YuvFrame, mean: FloatArray, std: FloatArray, rgb: FloatArray) {
@@ -73,10 +94,12 @@ class CellSampler(
             val base = k * plane
             val dst = k * 3 * plane
             for (o in 0 until plane) {
-                val yv = (yb[yIdx[base + o]].toInt() and 0xff) - 16
-                val ci = uvIdx[base + o]
-                val uu = (ub[ci].toInt() and 0xff) - 128
-                val vv = (vb[ci].toInt() and 0xff) - 128
+                val s = base + o
+                val yv = lerp(yb, yIdx[s], 1, yStride, yFx[s].toInt(), yFy[s].toInt()) - 16
+                val ci = uvIdx[s]
+                val ufx = uvFx[s].toInt(); val ufy = uvFy[s].toInt()
+                val uu = lerp(ub, ci, uvPs, uvStride, ufx, ufy) - 128
+                val vv = lerp(vb, ci, uvPs, uvStride, ufx, ufy) - 128
                 val yy = 1192 * if (yv < 0) 0 else yv
                 val r = ((yy + 1634 * vv) shr 10).coerceIn(0, 255)
                 val g = ((yy - 833 * vv - 400 * uu) shr 10).coerceIn(0, 255)

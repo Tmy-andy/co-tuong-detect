@@ -20,9 +20,8 @@ android {
         applicationId = "cotuong.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        versionCode = 3
+        versionName = "0.1.3"
     }
     signingConfigs {
         if (ksProps.containsKey("storeFile")) {
@@ -35,7 +34,10 @@ android {
         }
     }
     buildTypes {
+        // x86_64 only in debug for the emulator; release ships phones (arm64) to keep the APK small
+        debug { ndk { abiFilters += listOf("arm64-v8a", "x86_64") } }
         release {
+            ndk { abiFilters += "arm64-v8a" }
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
@@ -46,7 +48,10 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        jniLibs.useLegacyPackaging = true    // compressed native libs: smaller download
+    }
 }
 
 dependencies {
@@ -62,4 +67,5 @@ dependencies {
     implementation(libs.onnxruntime.android)
     implementation(libs.okhttp)
     implementation(libs.newpipe.extractor)
+    implementation(libs.opencv)
 }

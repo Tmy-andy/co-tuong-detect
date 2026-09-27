@@ -13,3 +13,4 @@ calib/*.jpg
 models_tmp/
 tools/*.log
 tools/dist/*.apk
+web/*.apk

@@ -21,6 +21,30 @@ def vote(states, min_agree):
     return tuple(out)
 
 
+LIMITS = dict(K=1, A=2, E=2, H=2, R=2, C=2, P=5)
+
+
+def plausible(state):
+    # Both kings present and no piece type over its legal count
+    cells = [x for row in state for x in row]
+    return cells.count("K") == 1 and cells.count("k") == 1 and all(
+        cells.count(up) <= mx and cells.count(up.lower()) <= mx for up, mx in LIMITS.items())
+
+
+def cap_counts(state, base):
+    # Cells pushing a piece type over its legal count keep the base value
+    cells = [list(row) for row in state]
+    for up, mx in LIMITS.items():
+        for ch in (up, up.lower()):
+            extra = sum(row.count(ch) for row in cells) - mx
+            for r in range(board.RANKS):
+                for f in range(board.FILES):
+                    if extra > 0 and cells[r][f] == ch and base[r][f] != ch:
+                        cells[r][f] = base[r][f]
+                        extra -= 1
+    return tuple(tuple(row) for row in cells)
+
+
 class MoveTracker:
     def __init__(self, window=3, min_agree=2, max_ply=4, resync_after_sec=3.0, resync_after_states=3, log=print):
         self.window = deque(maxlen=window)
@@ -40,9 +64,38 @@ class MoveTracker:
         self.events = []
         self.history = []           # (state, số nước đã ghi) sau mỗi lần commit
         self.since_resync = 0       # số nước hợp lệ kể từ resync gần nhất (0 = state chưa được luật kiểm chứng)
+        self.last_commit = None     # undo info for the latest commit
+
+    @staticmethod
+    def _sides_for(state, side):
+        # Some videos let black open, so the initial position tries both sides with red first
+        if state == board.initial_state():
+            return [board.RED, board.BLACK]
+        return [side] if side else [board.RED, board.BLACK]
 
     def _sides_to_try(self):
-        return [self.side] if self.side else [board.RED, board.BLACK]
+        return self._sides_for(self.committed, self.side)
+
+    def _shortest(self, src, dst, sides):
+        # Fewest-ply legal sequence from src to dst, trying sides in order at each ply
+        for ply in range(1, self.max_ply + 1):
+            for side in sides:
+                seq = board.find_sequence(src, dst, side, max_ply=ply)
+                if seq:
+                    return seq
+        return None
+
+    def _commit_seq(self, t, base, seq, note):
+        new = base
+        for _, mv in seq:
+            new = board.apply(new, mv)
+        self._commit(t, new, seq, note or ("" if len(seq) == 1 else f"{len(seq)}-ply"))
+
+    def _rewind(self, lc):
+        del self.moves[lc["n_moves"]:]
+        self.history.pop()
+        self.committed, self.side, self.since_resync = lc["before"], lc["side"], lc["since_resync"]
+        self.last_commit = None
 
     def feed(self, t, state):
         self.window.append(state)
@@ -64,6 +117,12 @@ class MoveTracker:
         if self.committed is None:
             if any(board.UNKNOWN in row for row in stable):
                 return
+            # A few misread cells away from the opening position means it is the opening position
+            if len(board.diff_cells(board.initial_state(), stable)) <= 4:
+                stable = board.initial_state()
+            # Fade-ins and overlays produce impossible positions: wait for a plausible one
+            if not plausible(stable):
+                return
             self.committed = stable
             self.side = board.RED if stable == board.initial_state() else None
             self.since_resync = 3 if self.side else 0     # thế khởi đầu coi như đã kiểm chứng
@@ -73,15 +132,26 @@ class MoveTracker:
         if board.matches(self.committed, stable):
             self.pending, self.unexplained, self.unexplained_since = None, 0, None
             return
-        for ply in range(1, self.max_ply + 1):
-            for side in self._sides_to_try():
-                seq = board.find_sequence(self.committed, stable, side, max_ply=ply)
-                if seq:
-                    new = self.committed
-                    for _, mv in seq:
-                        new = board.apply(new, mv)
-                    self._commit(t, new, seq, "" if ply == 1 else f"{ply}-ply")
-                    return
+        fwd = self._shortest(self.committed, stable, self._sides_to_try())
+        if fwd and len(fwd) <= 2:
+            self._commit_seq(t, self.committed, fwd, "")
+            return
+        if not fwd:
+            slip = self._color_slip(stable)
+            if slip:
+                self._commit(t, board.apply(self.committed, slip[1]), [slip], "màu")
+                return
+        # A long or missing explanation may mean the previous commit was misread: redo it when that is shorter
+        lc = self.last_commit
+        back = self._shortest(lc["before"], stable, self._sides_for(lc["before"], lc["side"])) if lc else None
+        if back and len(back) < lc["plies"] + (len(fwd) if fwd else self.max_ply + 1):
+            self._rewind(lc)
+            self.log(f"[{t:7.1f}s] sửa lại {lc['plies']} nước vừa ghi")
+            self._commit_seq(t, lc["before"], back, "sửa")
+            return
+        if fwd:
+            self._commit_seq(t, self.committed, fwd, "")
+            return
         if self.pending is None or self.pending[0] != stable:
             self.pending = (stable, t)
             d = board.diff_cells(self.committed, stable)
@@ -113,13 +183,32 @@ class MoveTracker:
                 unk -= row
         return len(unk) <= 2
 
+    def _color_slip(self, obs):
+        # One legal move explaining obs when its changed destination cell only has the wrong colour
+        diff = set(board.diff_cells(self.committed, obs))
+        if not 1 <= len(diff) <= 2:
+            return None
+        for side in self._sides_to_try():
+            for mv in board.legal_moves(self.committed, side):
+                if mv[0] not in diff or mv[1] not in diff:
+                    continue
+                after = board.apply(self.committed, mv)
+                rest = board.diff_cells(after, obs)
+                (f, r) = mv[1]
+                if rest == [mv[1]] and after[r][f].lower() == obs[r][f].lower():
+                    return side, mv
+        return None
+
     def _only_vanished(self, state):
         d = board.diff_cells(self.committed, state)
         return all(self.committed[r][f] and not state[r][f] for f, r in d)
 
     def _resync(self, t, state, why):
         n = len(board.diff_cells(self.committed, state))
-        state = board.fill_unknown(state, self.committed)
+        state = cap_counts(board.fill_unknown(state, self.committed), self.committed)
+        if state == self.committed:
+            self.pending, self.unexplained, self.unexplained_since = None, 0, None
+            return
         back = next((k for st, k, side in reversed(self.history) if st == state), None)
         self.events.append(dict(t=round(t, 2), type="resync", diff=n, why=why, back_to=back))
         if back is not None:
@@ -130,9 +219,12 @@ class MoveTracker:
             self.log(f"[{t:7.1f}s] RESYNC ({why}): {n} ô khác — nhận state mới")
         self.committed = state
         self.since_resync = 0
+        self.last_commit = None
         self.pending, self.unexplained, self.unexplained_since = None, 0, None
 
     def _commit(self, t, state, seq, note):
+        self.last_commit = dict(before=self.committed, side=self.side, since_resync=self.since_resync,
+                                n_moves=len(self.moves), plies=len(seq))
         for side, mv in seq:
             self.moves.append(dict(t=round(t, 2), side=side, move=mv, iccs=board.move_str(mv), note=note))
             self.log(f"[{t:7.1f}s] {len(self.moves):3d}. {side} {board.move_str(mv)} {note}")

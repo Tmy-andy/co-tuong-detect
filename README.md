@@ -19,6 +19,7 @@ Kiến trúc, stack, các giai đoạn, kết quả và việc tiếp theo: [PLA
 | `proto/` | Prototype Python: `fetch.py` link YouTube → mp4, `ingest.py` link → nhãn, `harvest.py` tự tìm video, `calib.py` căn lưới (`--auto`/`--gui`), `autogrid.py`, `run.py` video → nước đi, `board.py` luật cờ, `classify.py` (kNN + CNN), `moves.py`, `occlusion.py`, `train.py` |
 | `android/` | App Android: `core/` (luật, theo dõi nước đi, ký pháp WXF — Kotlin thuần, có test), `app/` (tải video, nhận diện, replay, xuất MP4) |
 | `tools/` | `setup_android.ps1` cài toolchain, `build_android.ps1` build/cài APK lên LDPlayer, `serve_apk.py` phát APK qua mạng LAN cho điện thoại |
+| `web/` | Trang tải APK tĩnh (deploy Netlify): `index.html`, `logo.png`, `co-tuong.apk` (build copy vào, không đưa lên git) |
 | `models/` | CNN phân loại ô (`cell_cnn.pt`, `.onnx`, `classes.json`) |
 | `calib/` | Lưới đã căn cho từng video mẫu (`<tag>.json`) |
 | `out/`, `dataset_auto/` | Sinh ra khi chạy: nước đi JSON, crop có nhãn — không đưa lên git |

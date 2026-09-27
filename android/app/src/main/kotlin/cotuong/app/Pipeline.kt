@@ -2,6 +2,7 @@ package cotuong.app
 
 import android.content.Context
 import android.util.Log
+import cotuong.core.Board
 import cotuong.core.MoveTracker
 import java.util.concurrent.ArrayBlockingQueue
 import kotlin.concurrent.thread
@@ -32,18 +33,26 @@ class Pipeline(private val context: Context) {
         val start = System.nanoTime()
         var lastReport = -1.0
         var tTrack = 0L; var tWait = 0L; var n = 0
+        var gate: CleanGate? = null
+        var nOccluded = 0
         CellClassifier(context).use { clf ->
             while (!isCancelled()) {
                 val w0 = System.nanoTime()
                 val item = queue.take()
                 tWait += System.nanoTime() - w0
                 val frame = item.frame ?: break
-                val res = clf.predictFrame(frame, corners)
-                val t2 = System.nanoTime()
-                tracker.feed(item.t, res.state)
-                tTrack += System.nanoTime() - t2
+                val g = gate ?: CleanGate(frame, corners).also { gate = it }
+                if (g.isClean(frame)) {
+                    val res = clf.predictFrame(frame, corners)
+                    // Skip frames where the board is mostly hidden, as proto/run.py does
+                    val nNow = res.state.count { Board.isPiece(it) }
+                    val nCom = tracker.committed?.count { Board.isPiece(it) } ?: 0
+                    val t2 = System.nanoTime()
+                    if (nNow >= 4 && nNow >= 0.6 * nCom) tracker.feed(item.t, res.state)
+                    tTrack += System.nanoTime() - t2
+                } else nOccluded++
                 n++
-                if (n % 20 == 0) Log.d("cotuong", "n=$n t=${"%.1f".format(item.t)} cells=${clf.lastInferred} moves=${tracker.moves.size} " +
+                if (n % 20 == 0) Log.d("cotuong", "n=$n t=${"%.1f".format(item.t)} occluded=$nOccluded cells=${clf.lastInferred} moves=${tracker.moves.size} " +
                     "ms=${(System.nanoTime() - start) / n / 1_000_000} wait=${tWait / n / 1_000_000} sample=${clf.tSample / n / 1_000_000} cnn=${clf.tRun / n / 1_000_000} track=${tTrack / n / 1_000_000}")
                 if (item.t - lastReport >= 1.0) {
                     lastReport = item.t

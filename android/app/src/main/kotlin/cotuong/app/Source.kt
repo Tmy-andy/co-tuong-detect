@@ -52,13 +52,16 @@ object YouTube {
     fun fetch(context: Context, url: String, maxHeight: Int = 480, progress: (String) -> Unit): Fetched {
         init()
         val id = videoId(url)
-        val out = File(context.cacheDir, "yt_${id}_$maxHeight.mp4")
         progress("Lấy thông tin video…")
         val info = StreamInfo.getInfo("https://www.youtube.com/watch?v=$id")
-        val stream = info.videoOnlyStreams.filter { it.format?.suffix == "mp4" && it.height in 1..maxHeight }.maxByOrNull { it.height }
-            ?: info.videoOnlyStreams.filter { it.format?.suffix == "mp4" }.minByOrNull { it.height }
-            ?: info.videoStreams.filter { it.format?.suffix == "mp4" }.maxByOrNull { it.height }
+        // Quality is the shorter side, so portrait Shorts get 480x854 rather than 240x426
+        fun short(s: org.schabi.newpipe.extractor.stream.VideoStream) = if (s.width > 0 && s.height > 0) minOf(s.width, s.height) else s.height
+        val stream = info.videoOnlyStreams.filter { it.format?.suffix == "mp4" && short(it) in 1..maxHeight }
+            .maxWithOrNull(compareBy({ short(it) }, { it.codec?.startsWith("avc1") == true }))
+            ?: info.videoOnlyStreams.filter { it.format?.suffix == "mp4" }.minByOrNull { short(it) }
+            ?: info.videoStreams.filter { it.format?.suffix == "mp4" }.maxByOrNull { short(it) }
             ?: throw IllegalStateException("Không có luồng mp4")
+        val out = File(context.cacheDir, "yt_${id}_${stream.width}x${stream.height}.mp4")
         if (!out.exists() || out.length() < 1000) {
             download(stream.content, out, "Tải ${stream.height}p", progress)
         }
@@ -119,8 +122,10 @@ class FrameSource(path: String) : AutoCloseable {
     private val mmr = MediaMetadataRetriever().apply { setDataSource(path) }
     val durationSec: Double = (mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toDouble() ?: 0.0) / 1000.0
 
-    fun frameAt(sec: Double): Bitmap? =
-        mmr.getFrameAtTime((sec * 1_000_000).toLong(), MediaMetadataRetriever.OPTION_CLOSEST)
+    // Synchronized: the slider and auto-detection read frames from different threads
+    // exact = false returns the nearest keyframe, much faster when the precise frame does not matter
+    @Synchronized fun frameAt(sec: Double, exact: Boolean = true): Bitmap? =
+        mmr.getFrameAtTime((sec * 1_000_000).toLong(), if (exact) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
 
     override fun close() { mmr.release() }
 }

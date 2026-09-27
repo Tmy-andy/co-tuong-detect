@@ -67,6 +67,7 @@ data class UiState(
     val selected: Int = 0,                 // corner targeted by the nudge buttons
     val exporting: Boolean = false,
     val exportMsg: String = "",
+    val detecting: Boolean = false,
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -138,6 +139,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         copy(corners = c)
     }
 
+    // Detect the board on the best of several early frames and show that frame with its corners
+    fun autoCorners() = viewModelScope.launch(Dispatchers.Default) {
+        val src = source ?: return@launch
+        _s.update { copy(status = "Đang dò bàn cờ…", detecting = true) }
+        val r = try { AutoGrid.detectVideo({ src.frameAt(it, exact = false) }, src.durationSec) } catch (e: Throwable) { Log.e("cotuong", "autogrid", e); null }
+        _s.update {
+            if (r == null) copy(status = "Không tự dò được bàn cờ, hãy kéo 4 góc", detecting = false)
+            else copy(status = "Đã dò bàn cờ ở frame ${"%.1f".format(r.sec)}s", frame = r.frame, frameSec = r.sec, corners = r.corners, detecting = false)
+        }
+    }
+
     fun snap() = viewModelScope.launch(Dispatchers.Default) {
         val st = _s.value
         val fr = st.frame ?: return@launch; val c = st.corners ?: return@launch
@@ -145,7 +157,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val r = Snap.refine(fr, c)
         _s.update { copy(corners = r, status = "Snap xong") }
     }
-
     fun run() {
         val st = _s.value
         val path = st.videoPath ?: return; val c = st.corners ?: return
@@ -198,8 +209,7 @@ fun App(vm: MainViewModel = viewModel()) {
         st.frame?.let { fr ->
             Text("Kéo 4 góc lưới cho khớp 4 giao điểm ngoài cùng (frame ${"%.1f".format(st.frameSec)}s)")
             CornerEditor(fr, st.corners!!, st.selected,
-                onMove = { i, x, y -> if (!st.running) vm.moveCorner(i, x, y) },
-                onRelease = { if (!st.running) vm.snap() })
+                onMove = { i, x, y -> if (!st.running) vm.moveCorner(i, x, y) })
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf("TL", "TR", "BR", "BL").forEachIndexed { i, name ->
                     FilterChip(selected = st.selected == i, onClick = { vm.select(i) }, label = { Text(name) })
@@ -210,6 +220,7 @@ fun App(vm: MainViewModel = viewModel()) {
             }
             Slider(value = st.frameSec.toFloat(), onValueChange = { vm.seek(it.toDouble()) }, valueRange = 0f..maxOf(1f, st.duration.toFloat()), enabled = !st.running)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = vm::autoCorners, enabled = !st.running && !st.detecting) { Text("Tự căn góc") }
                 OutlinedButton(onClick = vm::snap, enabled = !st.running) { Text("Snap") }
                 if (st.running) Button(onClick = vm::stop) { Text("Dừng") }
                 else Button(onClick = vm::run) { Text("Chạy nhận diện") }
@@ -225,7 +236,7 @@ fun App(vm: MainViewModel = viewModel()) {
 
 // Frame + 9x10 grid overlay + 4 draggable corners; loupe (3x zoom) follows the corner being dragged
 @Composable
-fun CornerEditor(frame: Bitmap, corners: DoubleArray, selected: Int, onMove: (Int, Double, Double) -> Unit, onRelease: () -> Unit) {
+fun CornerEditor(frame: Bitmap, corners: DoubleArray, selected: Int, onMove: (Int, Double, Double) -> Unit) {
     var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val scale = if (size.width > 0) minOf(size.width.toFloat() / frame.width, size.height.toFloat() / frame.height) else 1f
     val offX = if (size.width > 0) (size.width - frame.width * scale) / 2f else 0f
@@ -244,7 +255,7 @@ fun CornerEditor(frame: Bitmap, corners: DoubleArray, selected: Int, onMove: (In
                     }
                     drag = best
                 },
-                onDragEnd = { if (drag >= 0) onRelease(); drag = -1 }, onDragCancel = { drag = -1 },
+                onDragEnd = { drag = -1 }, onDragCancel = { drag = -1 },
             ) { change, _ ->
                 if (drag >= 0) onMove(drag, ((change.position.x - offX) / scale).toDouble(), ((change.position.y - offY) / scale).toDouble())
             }

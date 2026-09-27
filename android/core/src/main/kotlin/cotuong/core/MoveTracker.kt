@@ -33,7 +33,38 @@ class MoveTracker(
     private val history = ArrayList<HistoryEntry>()
     var sinceResync = 0; private set
 
-    private fun sidesToTry(): List<Char> = side?.let { listOf(it) } ?: listOf(Board.RED, Board.BLACK)
+    // Undo info for the latest commit
+    private class LastCommit(val before: String, val side: Char?, val sinceResync: Int, val nMoves: Int, val nTimeline: Int, val plies: Int)
+    private var lastCommit: LastCommit? = null
+
+    // Some videos let black open, so the initial position tries both sides with red first
+    private fun sidesFor(state: String?, side: Char?): List<Char> =
+        if (state == Board.INITIAL) listOf(Board.RED, Board.BLACK) else side?.let { listOf(it) } ?: listOf(Board.RED, Board.BLACK)
+
+    private fun sidesToTry(): List<Char> = sidesFor(committed, side)
+
+    // Fewest-ply legal sequence from src to dst, trying sides in order at each ply
+    private fun shortest(src: String, dst: String, sides: List<Char>): List<Pair<Char, Board.Move>>? {
+        for (ply in 1..maxPly) for (s in sides) {
+            val seq = Board.findSequence(src, dst, s, ply) ?: continue
+            if (seq.isNotEmpty()) return seq
+        }
+        return null
+    }
+
+    private fun commitSeq(t: Double, base: String, seq: List<Pair<Char, Board.Move>>, note: String) {
+        var new = base
+        for ((_, m) in seq) new = Board.apply(new, m)
+        commit(t, new, seq, if (note.isNotEmpty()) note else if (seq.size == 1) "" else "${seq.size}-ply")
+    }
+
+    private fun rewind(lc: LastCommit) {
+        while (moves.size > lc.nMoves) moves.removeAt(moves.size - 1)
+        while (timeline.size > lc.nTimeline) timeline.removeAt(timeline.size - 1)
+        history.removeAt(history.size - 1)
+        committed = lc.before; side = lc.side; sinceResync = lc.sinceResync
+        lastCommit = null
+    }
 
     private fun push(dq: ArrayDeque<String>, s: String, max: Int) {
         dq.addLast(s)
@@ -65,11 +96,15 @@ class MoveTracker(
         val com = committed
         if (com == null) {
             if (stable.contains(Board.UNKNOWN)) return
-            committed = stable
-            side = if (stable == Board.INITIAL) Board.RED else null
+            // A few misread cells away from the opening position means it is the opening position
+            val first = if (Board.diffCells(Board.INITIAL, stable).size <= 4) Board.INITIAL else stable
+            // Fade-ins and overlays produce impossible positions: wait for a plausible one
+            if (!plausible(first)) return
+            committed = first
+            side = if (first == Board.INITIAL) Board.RED else null
             sinceResync = if (side != null) 3 else 0
-            history += HistoryEntry(stable, 0, side)
-            timeline += Snapshot(t, stable, -1, false)
+            history += HistoryEntry(first, 0, side)
+            timeline += Snapshot(t, first, -1, false)
             log(String.format("[%7.1fs] state đầu tiên%s", t, if (side != null) " = thế khởi đầu" else " (giữa ván, chưa rõ lượt)"))
             return
         }
@@ -77,14 +112,19 @@ class MoveTracker(
             pending = null; unexplained = 0; unexplainedSince = null
             return
         }
-        for (ply in 1..maxPly) for (s in sidesToTry()) {
-            val seq = Board.findSequence(com, stable, s, ply) ?: continue
-            if (seq.isEmpty()) continue
-            var new: String = com
-            for ((_, m) in seq) new = Board.apply(new, m)
-            commit(t, new, seq, if (ply == 1) "" else "$ply-ply")
+        val fwd = shortest(com, stable, sidesToTry())
+        if (fwd != null && fwd.size <= 2) { commitSeq(t, com, fwd, ""); return }
+        if (fwd == null) colorSlip(com, stable)?.let { (s, m) -> commit(t, Board.apply(com, m), listOf(s to m), "màu"); return }
+        // A long or missing explanation may mean the previous commit was misread: redo it when that is shorter
+        val lc = lastCommit
+        val back = lc?.let { shortest(it.before, stable, sidesFor(it.before, it.side)) }
+        if (lc != null && back != null && back.size < lc.plies + (fwd?.size ?: (maxPly + 1))) {
+            rewind(lc)
+            log(String.format("[%7.1fs] sửa lại %d nước vừa ghi", t, lc.plies))
+            commitSeq(t, lc.before, back, "sửa")
             return
         }
+        if (fwd != null) { commitSeq(t, com, fwd, ""); return }
         if (pending?.first != stable) {
             pending = stable to t
             val d = Board.diffCells(com, stable)
@@ -105,6 +145,20 @@ class MoveTracker(
             resync(t, stable, String.format("%d state, %.1fs", unexplained, t - since))
     }
 
+    // One legal move explaining obs when its changed destination cell only has the wrong colour
+    private fun colorSlip(com: String, obs: String): Pair<Char, Board.Move>? {
+        val diff = Board.diffCells(com, obs).toHashSet()
+        if (diff.size !in 1..2) return null
+        for (s in sidesToTry()) for (m in Board.legalMoves(com, s)) {
+            if ((m.f1 to m.r1) !in diff || (m.f2 to m.r2) !in diff) continue
+            val after = Board.apply(com, m)
+            val rest = Board.diffCells(after, obs)
+            if (rest.size == 1 && rest[0] == (m.f2 to m.r2) &&
+                after[Board.idx(m.f2, m.r2)].equals(obs[Board.idx(m.f2, m.r2)], ignoreCase = true)) return s to m
+        }
+        return null
+    }
+
     private fun onlyVanished(state: String): Boolean {
         val com = committed ?: return false
         return Board.diffCells(com, state).all { (f, r) ->
@@ -116,7 +170,8 @@ class MoveTracker(
     private fun resync(t: Double, obs: String, why: String) {
         val com = committed!!
         val n = Board.diffCells(com, obs).size
-        val state = Board.fillUnknown(obs, com)
+        val state = capCounts(Board.fillUnknown(obs, com), com)
+        if (state == com) { pending = null; unexplained = 0; unexplainedSince = null; return }
         val back = history.lastOrNull { it.state == state }?.moveCount
         events += ResyncEvent(t, n, why, back)
         if (back != null) {
@@ -129,11 +184,13 @@ class MoveTracker(
         committed = state
         timeline += Snapshot(t, state, -1, true)
         sinceResync = 0
+        lastCommit = null
         pending = null; unexplained = 0; unexplainedSince = null
     }
 
     private fun commit(t: Double, state: String, seq: List<Pair<Char, Board.Move>>, note: String) {
         var cur = committed!!
+        lastCommit = LastCommit(cur, side, sinceResync, moves.size, timeline.size, seq.size)
         for ((s, m) in seq) {
             moves += MoveRecord(t, s, m, note)
             cur = Board.apply(cur, m)
@@ -148,6 +205,23 @@ class MoveTracker(
     }
 
     companion object {
+        private val LIMITS = mapOf('K' to 1, 'A' to 2, 'E' to 2, 'H' to 2, 'R' to 2, 'C' to 2, 'P' to 5)
+
+        // Both kings present and no piece type over its legal count
+        fun plausible(state: String): Boolean =
+            state.count { it == 'K' } == 1 && state.count { it == 'k' } == 1 &&
+                LIMITS.all { (up, max) -> state.count { it == up } <= max && state.count { it == up.lowercaseChar() } <= max }
+
+        // Cells pushing a piece type over its legal count keep the base value
+        fun capCounts(state: String, base: String): String {
+            val arr = state.toCharArray()
+            for ((up, max) in LIMITS) for (ch in listOf(up, up.lowercaseChar())) {
+                var extra = arr.count { it == ch } - max
+                for (i in arr.indices) if (extra > 0 && arr[i] == ch && base[i] != ch) { arr[i] = base[i]; extra-- }
+            }
+            return String(arr)
+        }
+
         // Mode theo từng ô, phiếu UNKNOWN chỉ tính khi không có phiếu thật; null nếu có ô không đạt minAgree
         fun vote(states: Collection<String>, minAgree: Int): String? {
             val out = CharArray(Board.FILES * Board.RANKS)
