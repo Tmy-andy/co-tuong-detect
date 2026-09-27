@@ -6,7 +6,7 @@ import java.util.ArrayDeque
 class MoveTracker(
     private val windowSize: Int = 3,
     private val minAgree: Int = 2,
-    private val maxPly: Int = 4,
+    private val maxPly: Int = 5,
     private val resyncAfterSec: Double = 3.0,
     private val resyncAfterStates: Int = 3,
     private val log: (String) -> Unit = {},
@@ -15,8 +15,8 @@ class MoveTracker(
         val iccs get() = move.iccs
     }
     data class ResyncEvent(val t: Double, val diff: Int, val why: String, val backTo: Int?)
-    // Replay step: board after a move (move = index in moves) or a start/resync position (move = -1)
-    data class Snapshot(val t: Double, val state: String, val move: Int, val resync: Boolean)
+    // Replay step: board after a move (move = index in moves) or a start/resync position (move = -1); backTo = move count of an earlier position the resync returned to
+    data class Snapshot(val t: Double, val state: String, val move: Int, val resync: Boolean, val backTo: Int? = null)
     private data class HistoryEntry(val state: String, val moveCount: Int, val side: Char?)
 
     private val window = ArrayDeque<String>()
@@ -182,7 +182,7 @@ class MoveTracker(
             log(String.format("[%7.1fs] RESYNC (%s): %d ô khác — nhận state mới", t, why, n))
         }
         committed = state
-        timeline += Snapshot(t, state, -1, true)
+        timeline += Snapshot(t, state, -1, true, back)
         sinceResync = 0
         lastCommit = null
         pending = null; unexplained = 0; unexplainedSince = null

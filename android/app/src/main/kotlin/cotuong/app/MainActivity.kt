@@ -38,6 +38,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -120,10 +123,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _s.update { copy(status = title, videoPath = path, duration = src.durationSec, frameSec = 1.0, frame = frame, corners = c, moves = emptyList(), timeline = emptyList(), progress = null) }
     }
 
-    fun seek(sec: Double) = viewModelScope.launch(Dispatchers.IO) {
-        val fr = source?.frameAt(sec) ?: return@launch
-        _s.update { copy(frameSec = sec, frame = fr) }
+    // Latest seek request only; exact = false while dragging (nearest keyframe), true on release
+    private val seekReq = MutableStateFlow<Pair<Double, Boolean>?>(null)
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            seekReq.filterNotNull().collectLatest { (sec, exact) ->
+                val fr = source?.frameAt(sec, exact) ?: return@collectLatest
+                ensureActive()
+                _s.update { copy(frameSec = sec, frame = fr) }
+            }
+        }
     }
+
+    fun seek(sec: Double, exact: Boolean = true) { seekReq.value = sec to exact }
 
     fun moveCorner(i: Int, x: Double, y: Double) = _s.update {
         val c = corners?.copyOf() ?: return@update this
@@ -218,7 +231,17 @@ fun App(vm: MainViewModel = viewModel()) {
                 for ((label, d) in listOf("←" to (-2.0 to 0.0), "→" to (2.0 to 0.0), "↑" to (0.0 to -2.0), "↓" to (0.0 to 2.0)))
                     OutlinedButton(onClick = { vm.nudge(d.first, d.second) }, enabled = !st.running, contentPadding = PaddingValues(6.dp)) { Text(label) }
             }
-            Slider(value = st.frameSec.toFloat(), onValueChange = { vm.seek(it.toDouble()) }, valueRange = 0f..maxOf(1f, st.duration.toFloat()), enabled = !st.running)
+            // Thumb follows the finger at once; the preview frame catches up in the background
+            var dragging by remember { mutableStateOf(false) }
+            var pos by remember { mutableStateOf(st.frameSec.toFloat()) }
+            LaunchedEffect(st.frameSec) { if (!dragging) pos = st.frameSec.toFloat() }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Slider(value = pos, onValueChange = { dragging = true; pos = it; vm.seek(it.toDouble(), exact = false) },
+                    onValueChangeFinished = { dragging = false; vm.seek(pos.toDouble()) },
+                    valueRange = 0f..maxOf(1f, st.duration.toFloat()), enabled = !st.running, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Text("${clock(pos.toDouble())} / ${clock(st.duration)}", style = MaterialTheme.typography.bodySmall)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = vm::autoCorners, enabled = !st.running && !st.detecting) { Text("Tự căn góc") }
                 OutlinedButton(onClick = vm::snap, enabled = !st.running) { Text("Snap") }
@@ -234,6 +257,8 @@ fun App(vm: MainViewModel = viewModel()) {
     }
 }
 
+private fun clock(sec: Double): String { val s = sec.toInt().coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
+
 // Frame + 9x10 grid overlay + 4 draggable corners; loupe (3x zoom) follows the corner being dragged
 @Composable
 fun CornerEditor(frame: Bitmap, corners: DoubleArray, selected: Int, onMove: (Int, Double, Double) -> Unit) {
@@ -242,50 +267,57 @@ fun CornerEditor(frame: Bitmap, corners: DoubleArray, selected: Int, onMove: (In
     val offX = if (size.width > 0) (size.width - frame.width * scale) / 2f else 0f
     val offY = if (size.width > 0) (size.height - frame.height * scale) / 2f else 0f
     var drag by remember { mutableStateOf(-1) }
+    // The gesture handler outlives recompositions, so it reads the latest corners and callback through these
+    val cornersNow by rememberUpdatedState(corners)
+    val onMoveNow by rememberUpdatedState(onMove)
     val image = remember(frame) { frame.asImageBitmap() }
-    Box(Modifier.height(440.dp).aspectRatio(frame.width.toFloat() / frame.height, matchHeightConstraintsFirst = true).onSizeChanged { size = it }) {
-        Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
-            detectDragGestures(
-                onDragStart = { p ->
-                    var best = -1; var bd = 90f * density
-                    for (i in 0 until 4) {
-                        val d = hypot(p.x - (offX + corners[2 * i] * scale), p.y - (offY + corners[2 * i + 1] * scale)).toFloat()
-                        if (d < bd) { bd = d; best = i }
-                    }
-                    drag = best
-                },
-                onDragEnd = { drag = -1 }, onDragCancel = { drag = -1 },
-            ) { change, _ ->
-                if (drag >= 0) onMove(drag, ((change.position.x - offX) / scale).toDouble(), ((change.position.y - offY) / scale).toDouble())
-            }
-        }) {
-            val inv = Homography.fromCorners(corners).inverse()
-            fun pt(f: Int, r: Int): Offset { val p = inv.map(Grid.canonX(f), Grid.canonY(r)); return Offset(offX + p[0].toFloat() * scale, offY + p[1].toFloat() * scale) }
-            for (r in 0 until Board.RANKS) drawLine(Color.Green, pt(0, r), pt(Board.FILES - 1, r), 2f)
-            for (f in 0 until Board.FILES) drawLine(Color.Green, pt(f, 0), pt(f, Board.RANKS - 1), 2f)
-            for (i in 0 until 4) {
-                val c = Offset(offX + corners[2 * i].toFloat() * scale, offY + corners[2 * i + 1].toFloat() * scale)
-                drawCircle(if (i == selected) Color.Yellow else Color.Red, 16f, c)
-                drawCircle(Color.Red, 16f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
-            }
-            // loupe: 3x zoom around the dragged corner, drawn in the corner of the box farthest from the finger
-            if (drag >= 0) {
-                val zoom = 3f; val r = 80.dp.toPx()
-                val cx = corners[2 * drag].toFloat(); val cy = corners[2 * drag + 1].toFloat()
-                val src = (r * 2 / zoom / scale).toInt()
-                val sx = (cx - src / 2f).toInt().coerceIn(0, maxOf(0, frame.width - src))
-                val sy = (cy - src / 2f).toInt().coerceIn(0, maxOf(0, frame.height - src))
-                val fx = offX + cx * scale
-                val center = Offset(if (fx > this.size.width / 2) r + 8 else this.size.width - r - 8, r + 8)
-                clipPath(androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, r)) }) {
-                    drawImage(image, srcOffset = androidx.compose.ui.unit.IntOffset(sx, sy), srcSize = androidx.compose.ui.unit.IntSize(src, src),
-                        dstOffset = androidx.compose.ui.unit.IntOffset((center.x - r).toInt(), (center.y - r).toInt()), dstSize = androidx.compose.ui.unit.IntSize((2 * r).toInt(), (2 * r).toInt()))
-                    val mx = center.x - r + (cx - sx) * (2 * r / src); val my = center.y - r + (cy - sy) * (2 * r / src)
-                    drawLine(Color.Red, Offset(mx - 30, my), Offset(mx + 30, my), 2f)
-                    drawLine(Color.Red, Offset(mx, my - 30), Offset(mx, my + 30), 2f)
+    // Whole frame fitted to the screen width (portrait videos capped at 560dp tall) so every corner stays reachable
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val ar = frame.width.toFloat() / frame.height
+        Box(Modifier.width(minOf(maxWidth, 560.dp * ar)).aspectRatio(ar).align(Alignment.Center).onSizeChanged { size = it }) {
+            Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            Canvas(Modifier.fillMaxSize().pointerInput(scale, offX, offY) {
+                detectDragGestures(
+                    onDragStart = { p ->
+                        var best = -1; var bd = 90f * density
+                        for (i in 0 until 4) {
+                            val d = hypot(p.x - (offX + cornersNow[2 * i] * scale), p.y - (offY + cornersNow[2 * i + 1] * scale)).toFloat()
+                            if (d < bd) { bd = d; best = i }
+                        }
+                        drag = best
+                    },
+                    onDragEnd = { drag = -1 }, onDragCancel = { drag = -1 },
+                ) { change, _ ->
+                    if (drag >= 0) onMoveNow(drag, ((change.position.x - offX) / scale).toDouble(), ((change.position.y - offY) / scale).toDouble())
                 }
-                drawCircle(Color.White, r, center, style = androidx.compose.ui.graphics.drawscope.Stroke(4f))
+            }) {
+                val inv = Homography.fromCorners(corners).inverse()
+                fun pt(f: Int, r: Int): Offset { val p = inv.map(Grid.canonX(f), Grid.canonY(r)); return Offset(offX + p[0].toFloat() * scale, offY + p[1].toFloat() * scale) }
+                for (r in 0 until Board.RANKS) drawLine(Color.Green, pt(0, r), pt(Board.FILES - 1, r), 2f)
+                for (f in 0 until Board.FILES) drawLine(Color.Green, pt(f, 0), pt(f, Board.RANKS - 1), 2f)
+                for (i in 0 until 4) {
+                    val c = Offset(offX + corners[2 * i].toFloat() * scale, offY + corners[2 * i + 1].toFloat() * scale)
+                    drawCircle(if (i == selected) Color.Yellow else Color.Red, 16f, c)
+                    drawCircle(Color.Red, 16f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
+                }
+                // loupe: 3x zoom around the dragged corner, drawn in the corner of the box farthest from the finger
+                if (drag >= 0) {
+                    val zoom = 3f; val r = 80.dp.toPx()
+                    val cx = corners[2 * drag].toFloat(); val cy = corners[2 * drag + 1].toFloat()
+                    val src = (r * 2 / zoom / scale).toInt()
+                    val sx = (cx - src / 2f).toInt().coerceIn(0, maxOf(0, frame.width - src))
+                    val sy = (cy - src / 2f).toInt().coerceIn(0, maxOf(0, frame.height - src))
+                    val fx = offX + cx * scale
+                    val center = Offset(if (fx > this.size.width / 2) r + 8 else this.size.width - r - 8, r + 8)
+                    clipPath(androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, r)) }) {
+                        drawImage(image, srcOffset = androidx.compose.ui.unit.IntOffset(sx, sy), srcSize = androidx.compose.ui.unit.IntSize(src, src),
+                            dstOffset = androidx.compose.ui.unit.IntOffset((center.x - r).toInt(), (center.y - r).toInt()), dstSize = androidx.compose.ui.unit.IntSize((2 * r).toInt(), (2 * r).toInt()))
+                        val mx = center.x - r + (cx - sx) * (2 * r / src); val my = center.y - r + (cy - sy) * (2 * r / src)
+                        drawLine(Color.Red, Offset(mx - 30, my), Offset(mx + 30, my), 2f)
+                        drawLine(Color.Red, Offset(mx, my - 30), Offset(mx, my + 30), 2f)
+                    }
+                    drawCircle(Color.White, r, center, style = androidx.compose.ui.graphics.drawscope.Stroke(4f))
+                }
             }
         }
     }

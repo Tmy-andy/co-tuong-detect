@@ -40,14 +40,21 @@ data class StepLabel(val short: String, val full: String)
 fun replayLabels(timeline: List<MoveTracker.Snapshot>, moves: List<MoveTracker.MoveRecord>): List<StepLabel> {
     var n = 0
     var lastRed = false
+    // Numbering state after each move count, restored when the video goes back to an earlier position
+    val saved = HashMap<Int, Pair<Int, Boolean>>().apply { put(0, 0 to false) }
     return timeline.mapIndexed { i, s ->
         val rec = moves.getOrNull(s.move)
         if (rec == null) {
+            val back = s.backTo?.let { saved[it] }
+            if (back != null) {
+                n = back.first; lastRed = back.second
+                return@mapIndexed if (n == 0) StepLabel("↩ đầu", "Quay lại thế cờ ban đầu") else StepLabel("↩ $n", "Quay lại thế sau nước $n")
+            }
             lastRed = false
             return@mapIndexed if (s.resync) StepLabel("↻", "Nhận lại thế cờ") else StepLabel("Bắt đầu", "Thế cờ ban đầu")
         }
         val w = Notation.wxf(timeline[i - 1].state, rec.move)
-        if (rec.side == Board.RED) {
+        val label = if (rec.side == Board.RED) {
             n++; lastRed = true
             StepLabel("$n. $w", "$n. $w")
         } else {
@@ -56,6 +63,8 @@ fun replayLabels(timeline: List<MoveTracker.Snapshot>, moves: List<MoveTracker.M
             lastRed = false
             StepLabel(if (cont) w else "$n. … $w", "$n. … $w")
         }
+        saved[s.move + 1] = n to lastRed
+        label
     }
 }
 

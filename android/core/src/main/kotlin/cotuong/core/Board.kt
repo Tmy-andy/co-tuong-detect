@@ -159,12 +159,17 @@ object Board {
         return search(src, dst, side, maxPly, diff)
     }
 
-    private fun search(src: String, dst: String, side: Char, ply: Int, diff: Set<Pair<Int, Int>>): List<Pair<Char, Move>>? {
-        if (matches(src, dst)) return emptyList()
-        if (ply == 0) return null
+    // mine/theirs = previous move of the side to move / of the opponent within this sequence
+    private fun search(src: String, dst: String, side: Char, ply: Int, diff: Set<Pair<Int, Int>>, mine: Move? = null, theirs: Move? = null): List<Pair<Char, Move>>? {
+        val left = diffCells(src, dst).size
+        if (left == 0) return emptyList()
+        // A move changes exactly two cells, so more mismatches than 2 per remaining ply cannot be closed
+        if (left > 2 * ply) return null
         for (m in legalMoves(src, side)) {
             if ((m.f1 to m.r1) !in diff && (m.f2 to m.r2) !in diff) continue
-            val rest = search(apply(src, m), dst, other(side), ply - 1, diff) ?: continue
+            // Undoing one's own previous move only pads the sequence
+            if (mine != null && m.f1 == mine.f2 && m.r1 == mine.r2 && m.f2 == mine.f1 && m.r2 == mine.r1) continue
+            val rest = search(apply(src, m), dst, other(side), ply - 1, diff, theirs, m) ?: continue
             return listOf(side to m) + rest
         }
         return null

@@ -46,7 +46,7 @@ def cap_counts(state, base):
 
 
 class MoveTracker:
-    def __init__(self, window=3, min_agree=2, max_ply=4, resync_after_sec=3.0, resync_after_states=3, log=print):
+    def __init__(self, window=3, min_agree=2, max_ply=5, resync_after_sec=3.0, resync_after_states=3, log=print):
         self.window = deque(maxlen=window)
         self.long_window = deque(maxlen=12)     # cửa sổ dài để lập state đầu tiên khi tay che rải rác
         self.min_agree = min_agree

@@ -180,15 +180,21 @@ def find_sequence(src, dst, side, max_ply=2):
     return _search(src, dst, side, max_ply, diff)
 
 
-def _search(src, dst, side, ply, diff):
-    if matches(src, dst):
+def _search(src, dst, side, ply, diff, mine=None, theirs=None):
+    # mine/theirs = previous move of the side to move / of the opponent within this sequence
+    left = len(diff_cells(src, dst))
+    if left == 0:
         return []
-    if ply == 0:
+    # A move changes exactly two cells, so more mismatches than 2 per remaining ply cannot be closed
+    if left > 2 * ply:
         return None
     for mv in legal_moves(src, side):
         if mv[0] not in diff and mv[1] not in diff and (ply > 1 or True):
             continue
-        rest = _search(apply(src, mv), dst, other(side), ply - 1, diff)
+        # Undoing one's own previous move only pads the sequence
+        if mine is not None and mv[0] == mine[1] and mv[1] == mine[0]:
+            continue
+        rest = _search(apply(src, mv), dst, other(side), ply - 1, diff, theirs, mv)
         if rest is not None:
             return [(side, mv)] + rest
     return None
