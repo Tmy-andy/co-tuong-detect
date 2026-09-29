@@ -88,7 +88,7 @@ class MoveTracker(
             val since = unexplainedSince
             val com = committed
             if (stable != null && since != null && com != null && t - since >= resyncAfterSec &&
-                !Board.matches(com, stable) && !onlyVanished(stable)
+                !Board.matches(com, maskOverLimit(stable, com)) && !onlyVanished(stable) && !occupancyFallback(t, stable)
             ) resync(t, stable, "quá lâu không giải thích được")
             return
         }
@@ -113,7 +113,10 @@ class MoveTracker(
             return
         }
         val fwd = shortest(com, stable, sidesToTry())
+        // Jumping in one go to an earlier position is a commentary takeback, not several moves (a single undo stays a move)
+        if ((fwd == null || fwd.size >= 2) && history.any { it.state == stable }) { resync(t, stable, "quay lại thế cũ"); return }
         if (fwd != null && fwd.size <= 2) { commitSeq(t, com, fwd, ""); return }
+        if (fwd == null && (overLimit(t, stable) || phantom(t, stable))) return
         if (fwd == null) colorSlip(com, stable)?.let { (s, m) -> commit(t, Board.apply(com, m), listOf(s to m), "màu"); return }
         // A long or missing explanation may mean the previous commit was misread: redo it when that is shorter
         val lc = lastCommit
@@ -141,8 +144,64 @@ class MoveTracker(
         }
         if (nNow >= nCom) unexplained++
         val since = unexplainedSince!!
-        if (unexplained >= resyncAfterStates || t - since >= resyncAfterSec)
+        if ((unexplained >= resyncAfterStates || t - since >= resyncAfterSec) && !occupancyFallback(t, stable))
             resync(t, stable, String.format("%d state, %.1fs", unexplained, t - since))
+    }
+
+    // Identity misreads pushing a piece type over its count: explain obs with those cells kept as committed
+    private fun overLimit(t: Double, obs: String): Boolean {
+        val com = committed ?: return false
+        val masked = maskOverLimit(obs, com)
+        if (masked == obs) return false
+        if (Board.matches(com, masked)) { pending = null; unexplained = 0; unexplainedSince = null; return true }
+        val seq = shortest(com, masked, sidesToTry())
+        if (seq != null && seq.size <= 2) { commitSeq(t, com, seq, "nhầm quân"); return true }
+        return false
+    }
+
+    // Pieces are located more reliably than identified: before resyncing, explain obs by occupancy alone.
+    // Same occupancy = identities misread, keep the position; else the 1-2 ply legal line reproducing the
+    // occupancy with the most matching identities, if it is the unique best. Returns true when handled.
+    // Up to 2 pieces appearing on empty cells (overlays, "check" effects) with the rest explained by at most 2 legal plies:
+    // ignore them. Returns true when handled.
+    private fun phantom(t: Double, obs: String): Boolean {
+        val com = committed ?: return false
+        val appeared = obs.indices.filter { !Board.isPiece(com[it]) && Board.isPiece(obs[it]) }
+        if (appeared.size !in 1..2) return false
+        val options = appeared.map { listOf(it) } + (if (appeared.size == 2) listOf(appeared) else emptyList())
+        for (drop in options) {
+            val masked = String(CharArray(obs.length) { if (it in drop) Board.UNKNOWN else obs[it] })
+            if (Board.matches(com, masked)) { pending = null; unexplained = 0; unexplainedSince = null; return true }
+            val seq = shortest(com, masked, sidesToTry())
+            if (seq != null && seq.size <= 2) { commitSeq(t, com, seq, "bỏ ô lạ"); return true }
+        }
+        return false
+    }
+
+    private fun occupancyFallback(t: Double, obs: String): Boolean {
+        val com = committed ?: return false
+        val cells = obs.indices.filter { obs[it] != Board.UNKNOWN }
+        fun occSame(s: String) = cells.all { Board.isPiece(s[it]) == Board.isPiece(obs[it]) }
+        fun agree(s: String) = cells.count { s[it] == obs[it] }
+        if (occSame(com)) { pending = null; unexplained = 0; unexplainedSince = null; return true }
+        for (plies in 1..2) {
+            val cands = ArrayList<Triple<Int, List<Pair<Char, Board.Move>>, String>>()
+            for (s in sidesToTry()) for (m1 in Board.legalMoves(com, s)) {
+                val s1 = Board.apply(com, m1)
+                if (plies == 1) { if (occSame(s1)) cands += Triple(agree(s1), listOf(s to m1), s1); continue }
+                val o = Board.other(s)
+                for (m2 in Board.legalMoves(s1, o)) {
+                    val s2 = Board.apply(s1, m2)
+                    if (occSame(s2)) cands += Triple(agree(s2), listOf(s to m1, o to m2), s2)
+                }
+            }
+            if (cands.isEmpty()) continue
+            cands.sortByDescending { it.first }
+            if (cands.size > 1 && cands[1].first == cands[0].first && cands[1].third != cands[0].third) return false
+            commit(t, cands[0].third, cands[0].second, "chỗ")
+            return true
+        }
+        return false
     }
 
     // One legal move explaining obs when its changed destination cell only has the wrong colour
@@ -171,7 +230,8 @@ class MoveTracker(
         val com = committed!!
         val n = Board.diffCells(com, obs).size
         val state = capCounts(Board.fillUnknown(obs, com), com)
-        if (state == com) { pending = null; unexplained = 0; unexplainedSince = null; return }
+        // Overlays (score tables, outros) read as boards without both kings: never resync onto an impossible position
+        if (state == com || !plausible(state)) { pending = null; unexplained = 0; unexplainedSince = null; return }
         val back = history.lastOrNull { it.state == state }?.moveCount
         events += ResyncEvent(t, n, why, back)
         if (back != null) {
@@ -211,6 +271,13 @@ class MoveTracker(
         fun plausible(state: String): Boolean =
             state.count { it == 'K' } == 1 && state.count { it == 'k' } == 1 &&
                 LIMITS.all { (up, max) -> state.count { it == up } <= max && state.count { it == up.lowercaseChar() } <= max }
+
+        // Occupied cells read as a piece type over its legal count keep base's piece (persistent identity misreads)
+        fun maskOverLimit(state: String, base: String): String {
+            val over = LIMITS.flatMap { (up, max) -> listOf(up, up.lowercaseChar()).filter { ch -> state.count { it == ch } > max } }.toSet()
+            if (over.isEmpty()) return state
+            return String(CharArray(state.length) { if (state[it] in over && Board.isPiece(base[it])) base[it] else state[it] })
+        }
 
         // Cells pushing a piece type over its legal count keep the base value
         fun capCounts(state: String, base: String): String {

@@ -11,7 +11,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -177,10 +179,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         job = viewModelScope.launch(Dispatchers.Default) {
             _s.update { copy(running = true, moves = emptyList(), timeline = emptyList(), progress = null, exportMsg = "") }
             try {
-                val tracker = Pipeline(getApplication()).run(path, c, 4.0,
+                val pipeline = Pipeline(getApplication())
+                val tracker = pipeline.run(path, c, 4.0,
                     onProgress = { p -> _s.update { copy(progress = p) } },
                     isCancelled = { job?.isActive != true })
-                _s.update { copy(running = false, moves = tracker.moves.toList(), timeline = tracker.timeline.toList(), resyncs = tracker.events.size, status = "Xong: ${tracker.moves.size} nước, ${tracker.events.size} resync") }
+                // Show the grid the run actually used (it may have been corrected by one cell)
+                _s.update { copy(running = false, corners = pipeline.usedCorners ?: corners, moves = tracker.moves.toList(), timeline = tracker.timeline.toList(), resyncs = tracker.events.size, status = "Xong: ${tracker.moves.size} nước, ${tracker.events.size} resync") }
             } catch (e: Exception) {
                 _s.update { copy(running = false, status = "Lỗi: ${e.message}") }
             }
@@ -266,7 +270,7 @@ fun CornerEditor(frame: Bitmap, corners: DoubleArray, selected: Int, onMove: (In
     val scale = if (size.width > 0) minOf(size.width.toFloat() / frame.width, size.height.toFloat() / frame.height) else 1f
     val offX = if (size.width > 0) (size.width - frame.width * scale) / 2f else 0f
     val offY = if (size.width > 0) (size.height - frame.height * scale) / 2f else 0f
-    var drag by remember { mutableStateOf(-1) }
+    var active by remember { mutableStateOf(-1) }
     // The gesture handler outlives recompositions, so it reads the latest corners and callback through these
     val cornersNow by rememberUpdatedState(corners)
     val onMoveNow by rememberUpdatedState(onMove)
@@ -277,18 +281,22 @@ fun CornerEditor(frame: Bitmap, corners: DoubleArray, selected: Int, onMove: (In
         Box(Modifier.width(minOf(maxWidth, 560.dp * ar)).aspectRatio(ar).align(Alignment.Center).onSizeChanged { size = it }) {
             Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             Canvas(Modifier.fillMaxSize().pointerInput(scale, offX, offY) {
-                detectDragGestures(
-                    onDragStart = { p ->
-                        var best = -1; var bd = 90f * density
-                        for (i in 0 until 4) {
-                            val d = hypot(p.x - (offX + cornersNow[2 * i] * scale), p.y - (offY + cornersNow[2 * i + 1] * scale)).toFloat()
-                            if (d < bd) { bd = d; best = i }
-                        }
-                        drag = best
-                    },
-                    onDragEnd = { drag = -1 }, onDragCancel = { drag = -1 },
-                ) { change, _ ->
-                    if (drag >= 0) onMoveNow(drag, ((change.position.x - offX) / scale).toDouble(), ((change.position.y - offY) / scale).toDouble())
+                // Only touches near a corner are taken; anywhere else the page keeps scrolling
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var best = -1; var bd = 60f * density
+                    for (i in 0 until 4) {
+                        val d = hypot(down.position.x - (offX + cornersNow[2 * i] * scale), down.position.y - (offY + cornersNow[2 * i + 1] * scale)).toFloat()
+                        if (d < bd) { bd = d; best = i }
+                    }
+                    if (best < 0) return@awaitEachGesture
+                    active = best
+                    down.consume()
+                    drag(down.id) { change ->
+                        onMoveNow(best, ((change.position.x - offX) / scale).toDouble(), ((change.position.y - offY) / scale).toDouble())
+                        change.consume()
+                    }
+                    active = -1
                 }
             }) {
                 val inv = Homography.fromCorners(corners).inverse()
@@ -301,9 +309,9 @@ fun CornerEditor(frame: Bitmap, corners: DoubleArray, selected: Int, onMove: (In
                     drawCircle(Color.Red, 16f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
                 }
                 // loupe: 3x zoom around the dragged corner, drawn in the corner of the box farthest from the finger
-                if (drag >= 0) {
+                if (active >= 0) {
                     val zoom = 3f; val r = 80.dp.toPx()
-                    val cx = corners[2 * drag].toFloat(); val cy = corners[2 * drag + 1].toFloat()
+                    val cx = corners[2 * active].toFloat(); val cy = corners[2 * active + 1].toFloat()
                     val src = (r * 2 / zoom / scale).toInt()
                     val sx = (cx - src / 2f).toInt().coerceIn(0, maxOf(0, frame.width - src))
                     val sy = (cy - src / 2f).toInt().coerceIn(0, maxOf(0, frame.height - src))

@@ -1,0 +1,249 @@
+YBtaTnvGxug: lưới lệch một ô (1, 0), đã tự sửa theo thế khởi đầu
+YBtaTnvGxug: thế khởi đầu tìm thấy, CNN đúng 27/32, frame hợp lệ CNN 0% / kNN 67% -> kNN theo video
+YBtaTnvGxug: 480x854 559s, red_at_bottom=True, quân ở frame mẫu=32, R=36, offset=(-4,-12)
+[    4.0s] state đầu tiên = thế khởi đầu
+[   16.0s]   1. r b2e2 
+[   17.9s]   2. b b7e7 
+[   20.3s]   ? 3 ô khác: e9:k>h c2:.>H b0:H>.
+[   21.3s]   ? 4 ô khác: b9:h>. e9:k>h c2:.>H b0:H>.
+[   21.6s]   ? 5 ô khác: b9:h>. e9:k>h c7:.>h c2:.>H b0:H>.
+[   23.2s]   ? 7 ô khác: b9:h>. e9:k>h c7:.>h c2:.>H a1:.>R a0:R>. b0:H>.
+[   23.2s] RESYNC (3 state, 2.9s): 7 ô khác — nhận state mới
+[   25.1s]   3. b h7f7 
+[   26.9s]   4. r a1f1 
+[   35.7s]   5. b f9e8 
+[   49.3s]   6. r e2e1 
+[   52.0s]   7. b h9g7 
+[   53.1s]   ? 1 ô khác: h2:C>.
+[   53.3s]   8. r h2e2 
+[   56.0s]   9. b i9h9 
+[   57.9s]  10. r h0g2 
+[   60.0s]  11. b h9h3 
+[   60.5s]   ? 1 ô khác: e9:k>h
+[   62.9s]   ? 3 ô khác: e9:k>h e4:.>P e3:P>.
+[   63.7s] RESYNC (quá lâu không giải thích được): 3 ô khác — nhận state mới
+[   65.3s]   ? 1 ô khác: g9:e>p
+[   66.1s]   ? 3 ô khác: g9:e>p g3:P>r h3:r>.
+[   68.5s] RESYNC (quá lâu không giải thích được): 3 ô khác — nhận state mới
+[   78.4s]   ? 1 ô khác: g2:H>.
+[   78.7s]  12. r g2e3 
+[   83.2s]  13. b a9b9 
+[   85.3s]  14. r e4e5 
+[  100.3s]   ? 2 ô khác: e9:k>h g9:e>p
+[  104.0s]   ? 4 ô khác: e9:k>h g9:e>p e6:p>. e5:P>p
+[  105.3s]  15. b e6e5 
+[  107.2s]  16. r e2e5 
+[  130.4s]   ? 3 ô khác: e9:k>h f9:.>c f7:c>.
+[  133.6s] RESYNC (quá lâu không giải thích được): 3 ô khác — nhận state mới
+[  136.5s]  17. r f1f7 
+[  137.3s]   ? 1 ô khác: g7:h>H
+[  146.4s]  18. b g7h9 
+[  148.0s]  19. r e3d5 
+[  155.5s]   ? 1 ô khác: e9:k>h
+[  156.3s]   ? 3 ô khác: b9:r>. e9:k>h b7:.>r
+[  157.3s]  20. b b9b7 
+[  162.9s]  21. r d5e7 
+[  170.4s]   ? 1 ô khác: e9:k>h
+[  172.3s]   ? 3 ô khác: e9:k>h g9:e>. e7:H>e
+[  173.6s] RESYNC (quá lâu không giải thích được): 3 ô khác — nhận state mới
+[  176.3s]   ? 3 ô khác: e9:k>h e7:e>R f7:R>.
+[  179.5s] RESYNC (quá lâu không giải thích được): 3 ô khác — nhận state mới
+[  191.2s]  22. b c9e7 
+[  193.1s]   ? 1 ô khác: e1:C>.
+[  193.3s]  23. r e1e7 
+[  193.9s]   ? 3 ô khác: c6:p>R g6:p>A e5:C>c
+[  195.5s]   ? 1 ô khác: e9:k>h
+[  197.3s]   ? 2 ô khác: e9:k>h e7:C>.
+[  197.6s]   ? 3 ô khác: e9:k>h e7:C>. e1:.>C
+[  197.9s]   ? 5 ô khác: c9:.>e e9:k>h e7:C>. f7:.>R e1:.>C
+[  197.9s] RESYNC (3 state, 2.4s): 5 ô khác — nhận state mới
+[  198.4s]   ? 3 ô khác: g9:.>e b7:r>. e7:.>c
+[  198.7s] RESYNC (quay lại thế cũ): quay về thế sau nước 18
+[  198.9s]   ? 1 ô khác: h9:h>.
+[  199.2s] RESYNC (quay lại thế cũ): quay về thế sau nước 17
+[  200.3s]   ? 1 ô khác: e9:k>h
+[  202.9s]   ? 2 ô khác: e9:k>h c7:h>.
+[  203.2s]   ? 3 ô khác: e9:k>h c7:h>. e6:.>h
+[  203.5s] RESYNC (quá lâu không giải thích được): 3 ô khác — nhận state mới
+[  207.7s]   ? 1 ô khác: e5:C>.
+[  208.0s]   ? 1 ô khác: e5:C>.
+[  208.3s]   ? 2 ô khác: e6:h>. e5:C>.
+[  208.8s]  24. r e5e7 
+[  212.5s]  25. b e8f7 
+[  214.1s]   ? 1 ô khác: e1:C>.
+[  214.7s]  26. r e1e6 
+[  214.9s]   ? 4 ô khác: f7:a>A c6:p>R g6:p>R g3:r>R
+[  215.2s]   ? 4 ô khác: f7:a>A c6:p>R g6:p>R g3:r>R
+[  218.4s] RESYNC (quay lại thế cũ): quay về thế sau nước 24
+[  220.3s]  27. b c9e7 
+[  223.2s]  28. r e1e6 
+[  229.6s]  29. b g7h9 
+[  231.7s]  30. r f0e1 
+[  238.7s]  31. b b9b5 
+[  240.3s]   ? 1 ô khác: g9:e>p
+[  243.2s]   ? 3 ô khác: g9:e>p c4:.>H e3:H>.
+[  243.5s] RESYNC (quá lâu không giải thích được): 3 ô khác — nhận state mới
+[  243.7s]   ? 1 ô khác: g9:p>e
+[  246.9s] RESYNC (quá lâu không giải thích được): 1 ô khác — nhận state mới
+[  250.1s]  32. b g3c3 
+[  269.6s]  33. r g0e2 
+[  270.4s]   ? 1 ô khác: e9:k>h
+[  273.6s] RESYNC (quá lâu không giải thích được): 1 ô khác — nhận state mới
+[  275.5s] RESYNC (quay lại thế cũ): quay về thế sau nước 33
+[  277.6s]  34. b c3c2 
+[  279.5s]  35. r c4d6 
+[  289.9s]  36. b b5d5 
+[  291.2s]  37. r d6c8 
+[  293.6s]  38. b d5d8 
+[  296.5s]   ? 1 ô khác: d8:r>R
+[  297.3s]   ? 2 ô khác: d8:r>R c2:r>R
+[  303.7s]   ? 1 ô khác: i0:R>.
+[  304.0s]  39. r i0f0 
+[  305.3s]   ? 2 ô khác: f9:c>C g9:e>p
+[  305.9s]   ? 1 ô khác: g9:e>p
+[  308.5s] RESYNC (quá lâu không giải thích được): 1 ô khác — nhận state mới
+[  310.4s]   ? 2 ô khác: e9:k>h g9:p>e
+[  313.6s] RESYNC (quá lâu không giải thích được): 2 ô khác — nhận state mới
+[  313.9s]   ? 2 ô khác: e9:h>k f9:c>.
+[  314.1s]   ? 3 ô khác: e9:h>k f9:c>. f0:R>c
+[  315.5s]   ? 4 ô khác: e9:h>k f9:c>. g9:e>p f0:R>c
+[  317.1s] RESYNC (quá lâu không giải thích được): 4 ô khác — nhận state mới
+[  317.6s]  40. r e0f0 
+[  320.0s]   ? 1 ô khác: g9:p>e
+[  323.2s]   ? 3 ô khác: g9:p>e h9:h>. g7:.>h
+[  323.2s] RESYNC (2 state, 3.2s): 3 ô khác — nhận state mới
+[  324.8s]  41. r f7g7 
+[  329.6s]  42. b g9i7 
+[  331.2s]  43. r g7i7 
+[  338.9s] sửa lại 1 nước vừa ghi
+[  338.9s]  43. r g7f7 sửa
+[  338.9s]  44. b i7g9 sửa
+[  339.7s]   ? 4 ô khác: f9:.>c h9:.>h e0:.>K f0:K>.
+[  340.0s] RESYNC (quay lại thế cũ): quay về thế sau nước 37
+[  340.3s]   ? 1 ô khác: c8:H>.
+[  340.8s] RESYNC (quay lại thế cũ): quay về thế sau nước 33
+[  341.1s] RESYNC (quay lại thế cũ): quay về thế sau nước 32
+[  341.3s]   ? 3 ô khác: c4:H>. c3:r>P g3:.>r
+[  341.6s] RESYNC (quay lại thế cũ): quay về thế sau nước 30
+[  342.1s] RESYNC (quay lại thế cũ): quay về thế sau nước 14
+[  348.5s]   ? 1 ô khác: e9:k>h
+[  349.1s]   ? 2 ô khác: e9:k>h e7:c>.
+[  349.3s]   ? 3 ô khác: e9:k>h e7:c>. e5:P>c
+[  350.4s]  45. b e7e5 
+[  353.3s]  46. r e2e5 
+[  354.9s]  47. b e6e5 
+[  357.1s]  48. r e3d5 
+[  360.3s]   ? 1 ô khác: g7:h>k
+[  362.9s]   ? 2 ô khác: g9:e>. g7:h>k
+[  363.2s]   ? 3 ô khác: g9:e>. e7:.>e g7:h>k
+[  363.5s] RESYNC (quá lâu không giải thích được): 3 ô khác — nhận state mới
+[  367.5s]  49. r d5e7 
+[  375.5s]   ? 2 ô khác: c9:e>. e9:k>h
+[  375.7s]   ? 3 ô khác: c9:e>. e9:k>h e7:H>e
+[  377.3s]   ? 4 ô khác: c9:e>. e9:k>h e7:H>e e1:C>.
+[  378.4s]   ? 3 ô khác: c9:e>. e7:H>c e1:C>.
+[  378.7s] RESYNC (quá lâu không giải thích được): 3 ô khác — nhận state mới
+[  378.9s]   ? 1 ô khác: e7:c>C
+[  380.3s]   ? 2 ô khác: e9:k>h e7:c>C
+[  382.1s] RESYNC (quá lâu không giải thích được): 2 ô khác — nhận state mới
+[  384.3s]  50. b e9f9 
+[  386.4s]  51. r e7g7 
+[  388.8s]   ? 1 ô khác: g3:r>R
+[  391.7s]   ? 1 ô khác: g3:r>.
+[  392.0s]  52. b g3c3 
+[  394.1s]  53. r g7c7 
+[  395.5s]   ? 1 ô khác: c3:r>R
+[  397.6s]  54. b c3d3 
+[  400.5s]  55. r i0h0 
+[  402.9s]  56. b e5e4 
+[  405.6s]  57. r h0h9 
+[  408.5s]  58. b f9f8 
+[  409.1s]   ? 1 ô khác: f8:k>h
+[  410.7s]  59. r c7c8 
+[  412.5s]   ? 1 ô khác: f8:k>h
+[  414.1s]  60. b d3d8 
+[  415.5s]  61. r h9h8 
+[  417.6s]   ? 1 ô khác: d8:r>p
+[  418.9s]   ? 3 ô khác: f9:.>k d8:r>p f8:k>.
+[  420.3s]   ? 2 ô khác: f9:.>h f8:k>.
+[  420.3s] RESYNC (3 state, 2.7s): 2 ô khác — nhận state mới
+[  420.8s]   ? 1 ô khác: f9:h>k
+[  424.0s] RESYNC (quá lâu không giải thích được): 1 ô khác — nhận state mới
+[  425.1s]   ? 1 ô khác: f1:R>.
+[  425.3s]  62. r f1f7 
+[  431.5s]  63. b e8f7 
+[  434.7s]  64. r h8h9 
+[  435.2s]   ? 3 ô khác: c6:p>R g6:p>R e4:p>.
+[  435.5s]   ? 4 ô khác: f9:k>p c6:p>R g6:p>R e4:p>.
+[  436.3s]  65. b e4f4 
+[  436.5s]   ? 1 ô khác: f9:k>h
+[  436.8s]   ? 2 ô khác: f9:k>h f4:p>.
+[  437.1s] RESYNC (quay lại thế cũ): quay về thế sau nước 64
+[  443.7s] RESYNC (quay lại thế cũ): quay về thế sau nước 63
+[  444.3s]   ? 3 ô khác: e8:.>a f7:a>c f1:.>R
+[  444.5s] RESYNC (quay lại thế cũ): quay về thế sau nước 61
+[  444.8s] RESYNC (quay lại thế cũ): quay về thế sau nước 59
+[  445.1s] RESYNC (quay lại thế cũ): quay về thế sau nước 58
+[  445.3s] RESYNC (quay lại thế cũ): quay về thế sau nước 56
+[  445.6s] RESYNC (quay lại thế cũ): quay về thế sau nước 55
+[  445.9s] RESYNC (quay lại thế cũ): quay về thế sau nước 54
+[  447.5s]   ? 9 ô khác: c9:.>e e9:.>h f9:k>. c7:C>h g7:.>h c3:.>P d3:r>. g3:.>r e1:.>C
+[  447.7s]   ? 10 ô khác: c9:.>e e9:.>h f9:k>. g9:.>e c7:C>h g7:.>h c3:.>P d3:r>. g3:.>r e1:.>C
+[  448.3s]   ? 14 ô khác: c9:.>e e9:.>h f9:k>. g9:.>e c7:C>h g7:.>h e6:.>p e5:p>. c3:.>P d3:r>. e3:.>H g3:.>r
+[  448.3s] RESYNC (3 state, 0.8s): 14 ô khác — nhận state mới
+[  448.5s] RESYNC (quay lại thế cũ): quay về thế sau nước 4
+[  450.4s]  66. b d9e8 
+[  454.7s]  67. r e2e1 
+[  457.1s]   ? 1 ô khác: h9:h>.
+[  457.3s]  68. b h9g7 
+[  458.7s]   ? 1 ô khác: h2:C>.
+[  458.9s]  69. r h2e2 
+[  460.0s]  70. b i9h9 
+[  462.1s]  71. r h0g2 
+[  463.5s]  72. b h9h3 
+[  464.5s]  73. r e3e4 
+[  465.6s]  74. b h3g3 
+[  466.7s]  75. r g2e3 
+[  469.1s]  76. b a9b9 
+[  470.4s]   ? 3 ô khác: g7:h>k e5:.>P e4:P>.
+[  472.8s]   ? 4 ô khác: g7:h>k e6:p>. e5:.>p e4:P>.
+[  473.6s] RESYNC (quá lâu không giải thích được): 4 ô khác — nhận state mới
+[  474.9s]   ? 4 ô khác: g9:e>p g7:h>k e5:p>C e2:C>.
+[  475.2s]   ? 3 ô khác: g9:e>p e5:p>C e2:C>.
+[  475.5s]  77. r e2e5 
+[  482.9s]  78. b e9d9 
+[  484.0s]   ? 1 ô khác: d9:k>h
+[  488.3s]   ? 1 ô khác: i0:R>.
+[  488.5s]  79. r i0i2 
+[  494.4s]   ? 1 ô khác: e7:c>.
+[  494.9s]   ? 2 ô khác: e7:c>. e3:H>.
+[  496.0s]  80. b e7e3 
+[  496.3s]   ? 1 ô khác: c2:H>.
+[  496.5s]  81. r c2e3 
+[  497.6s]  82. b g3e3 
+[  500.3s]   ? 1 ô khác: f7:c>r
+[  506.1s]   ? 3 ô khác: e5:C>e d2:.>R i2:R>.
+[  507.5s]  83. r i2d2 
+[  511.2s]  84. b f7d7 
+[  513.3s]  85. r c0e2 
+[  517.1s]  86. b e3c3 
+[  518.9s]  87. r e1d1 
+[  521.3s]   ? 1 ô khác: d7:c>C
+[  524.0s]   ? 1 ô khác: d9:k>H
+[  526.1s]  88. b d9d8 
+[  527.5s]  89. r d1d7 
+[  531.2s]  90. b e8d7 
+[  531.5s]   ? 1 ô khác: d8:k>h
+[  533.9s]   ? 3 ô khác: f8:.>R e5:C>e f1:R>.
+[  535.2s]  91. r f1f8 
+[  540.8s]  92. b d8d9 
+[  542.4s]   ? 1 ô khác: d2:R>.
+[  543.2s]   ? 3 ô khác: d7:a>R e5:C>e d2:R>.
+[  544.0s]  93. r d2d7 
+[  545.3s]  94. b d9e9 
+[  551.5s]  95. r d7d8 
+[  554.7s]   ? 1 ô khác: b9:r>.
+[  554.9s]  96. b b9b5 
+[  556.0s]  97. r f8e8 
+[  556.8s]   ? 2 ô khác: c6:p>R g6:p>R
+2096 frame (11 bị che), 147.8s (14.2 fps). 97 nước, 40 resync

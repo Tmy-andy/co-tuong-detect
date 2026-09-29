@@ -31,6 +31,15 @@ def plausible(state):
         cells.count(up) <= mx and cells.count(up.lower()) <= mx for up, mx in LIMITS.items())
 
 
+def mask_over_limit(state, base):
+    # Occupied cells read as a piece type over its legal count keep base's piece (persistent identity misreads)
+    cells = [x for row in state for x in row]
+    over = {ch for up, mx in LIMITS.items() for ch in (up, up.lower()) if cells.count(ch) > mx}
+    if not over:
+        return state
+    return tuple(tuple(base[r][f] if x in over and base[r][f] else x for f, x in enumerate(row)) for r, row in enumerate(state))
+
+
 def cap_counts(state, base):
     # Cells pushing a piece type over its legal count keep the base value
     cells = [list(row) for row in state]
@@ -110,7 +119,7 @@ class MoveTracker:
                 self.window.extend([stable] * self.window.maxlen)
         stable = vote(self.window, self.min_agree)
         if stable is None or stable == self.last_stable:
-            if stable is not None and self.unexplained_since is not None and t - self.unexplained_since >= self.resync_after                     and not board.matches(self.committed, stable) and not self._only_vanished(stable):
+            if stable is not None and self.unexplained_since is not None and t - self.unexplained_since >= self.resync_after                     and not board.matches(self.committed, mask_over_limit(stable, self.committed)) and not self._only_vanished(stable)                     and not self._occupancy_fallback(t, stable):
                 self._resync(t, stable, "quá lâu không giải thích được")
             return
         self.last_stable = stable
@@ -133,8 +142,14 @@ class MoveTracker:
             self.pending, self.unexplained, self.unexplained_since = None, 0, None
             return
         fwd = self._shortest(self.committed, stable, self._sides_to_try())
+        # Jumping in one go to an earlier position is a commentary takeback, not several moves (a single undo stays a move)
+        if (not fwd or len(fwd) >= 2) and any(st == stable for st, _, _ in self.history):
+            self._resync(t, stable, "quay lại thế cũ")
+            return
         if fwd and len(fwd) <= 2:
             self._commit_seq(t, self.committed, fwd, "")
+            return
+        if not fwd and (self._over_limit(t, stable) or self._phantom(t, stable)):
             return
         if not fwd:
             slip = self._color_slip(stable)
@@ -167,7 +182,80 @@ class MoveTracker:
         if n_now >= n_com:      # thiếu quân = có thể đang che, chỉ resync theo thời gian
             self.unexplained += 1
         if self.unexplained >= self.resync_after_states or t - self.unexplained_since >= self.resync_after:
-            self._resync(t, stable, f"{self.unexplained} state, {t - self.unexplained_since:.1f}s")
+            if not self._occupancy_fallback(t, stable):
+                self._resync(t, stable, f"{self.unexplained} state, {t - self.unexplained_since:.1f}s")
+
+    def _over_limit(self, t, obs):
+        # Identity misreads pushing a piece type over its count: explain obs with those cells kept as committed
+        com = self.committed
+        masked = mask_over_limit(obs, com)
+        if masked == obs:
+            return False
+        if board.matches(com, masked):
+            self.pending, self.unexplained, self.unexplained_since = None, 0, None
+            return True
+        seq = self._shortest(com, masked, self._sides_to_try())
+        if seq and len(seq) <= 2:
+            self._commit_seq(t, com, seq, "nhầm quân")
+            return True
+        return False
+
+    def _phantom(self, t, obs):
+        # Up to 2 pieces appearing on empty cells (overlays, logos) with the rest explained by at most 2 legal plies:
+        # ignore them. Returns True when handled.
+        com = self.committed
+        appeared = [(f, r) for r in range(board.RANKS) for f in range(board.FILES)
+                    if not com[r][f] and obs[r][f] and obs[r][f] != board.UNKNOWN]
+        if not 1 <= len(appeared) <= 2:
+            return False
+        options = [[c] for c in appeared] + ([appeared] if len(appeared) == 2 else [])
+        for drop in options:
+            masked = tuple(tuple(board.UNKNOWN if (f, r) in drop else obs[r][f] for f in range(board.FILES)) for r in range(board.RANKS))
+            if board.matches(com, masked):
+                self.pending, self.unexplained, self.unexplained_since = None, 0, None
+                return True
+            seq = self._shortest(com, masked, self._sides_to_try())
+            if seq and len(seq) <= 2:
+                self._commit_seq(t, com, seq, "bỏ ô lạ")
+                return True
+        return False
+
+    def _occupancy_fallback(self, t, obs):
+        # Pieces are located more reliably than identified: before resyncing, explain obs by occupancy alone.
+        # Same occupancy = identities misread, keep the position; else the 1-2 ply legal line reproducing the
+        # occupancy with the most matching identities, if it is the unique best. Returns True when handled.
+        com = self.committed
+        cells = [(f, r) for r in range(board.RANKS) for f in range(board.FILES) if obs[r][f] != board.UNKNOWN]
+
+        def occ_same(s):
+            return all(bool(s[r][f]) == bool(obs[r][f]) for f, r in cells)
+
+        def agree(s):
+            return sum(1 for f, r in cells if s[r][f] == obs[r][f])
+
+        if occ_same(com):
+            self.pending, self.unexplained, self.unexplained_since = None, 0, None
+            return True
+        for plies in (1, 2):
+            cands = []
+            for side in self._sides_to_try():
+                for m1 in board.legal_moves(com, side):
+                    s1 = board.apply(com, m1)
+                    if plies == 1:
+                        if occ_same(s1):
+                            cands.append((agree(s1), [(side, m1)], s1))
+                        continue
+                    for m2 in board.legal_moves(s1, board.other(side)):
+                        s2 = board.apply(s1, m2)
+                        if occ_same(s2):
+                            cands.append((agree(s2), [(side, m1), (board.other(side), m2)], s2))
+            if cands:
+                cands.sort(key=lambda c: -c[0])
+                if len(cands) > 1 and cands[1][0] == cands[0][0] and cands[1][2] != cands[0][2]:
+                    return False    # ambiguous: several lines fit equally well
+                self._commit(t, cands[0][2], cands[0][1], "chỗ")
+                return True
+        return False
 
     @staticmethod
     def _unknown_ok(state):
@@ -206,7 +294,8 @@ class MoveTracker:
     def _resync(self, t, state, why):
         n = len(board.diff_cells(self.committed, state))
         state = cap_counts(board.fill_unknown(state, self.committed), self.committed)
-        if state == self.committed:
+        # Overlays (score tables, outros) read as boards without both kings: never resync onto an impossible position
+        if state == self.committed or not plausible(state):
             self.pending, self.unexplained, self.unexplained_since = None, 0, None
             return
         back = next((k for st, k, side in reversed(self.history) if st == state), None)

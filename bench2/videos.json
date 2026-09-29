@@ -1,0 +1,235 @@
+{
+ "seed": 2027,
+ "queries": [
+  "cờ tướng hay",
+  "cờ tướng khai cuộc",
+  "cờ tướng tàn cuộc",
+  "cờ tướng bàn cờ thật",
+  "cờ tướng online",
+  "cờ tướng shorts",
+  "象棋 实战",
+  "象棋 布局",
+  "象棋 残局 实战",
+  "天天象棋 对局",
+  "xiangqi game",
+  "chinese chess game",
+  "cờ tướng giải đấu",
+  "cờ tướng trực tiếp",
+  "象棋 比赛 复盘",
+  "象棋 布局 陷阱",
+  "xiangqi tournament",
+  "cờ tướng thế trận"
+ ],
+ "videos": [
+  {
+   "id": "ANrcb4hN5tI",
+   "sec": 385,
+   "title": "#象棋残局 #中国象棋#象棋高手 #残局#街头实战",
+   "query": "象棋 残局 实战",
+   "video": "sample/bench2/ANrcb4hN5tI.mp4"
+  },
+  {
+   "id": "bbX_2SjI4ts",
+   "sec": 344,
+   "title": "#中国象棋博大精深  #中国象棋  #象棋实战对局  #象棋绝杀",
+   "query": "象棋 实战",
+   "video": "sample/bench2/bbX_2SjI4ts.mp4"
+  },
+  {
+   "id": "950nyyjOirU",
+   "sec": 651,
+   "title": "Basic Xiangqi Checkmate Strategies | Chinese Chess game tips for beginners",
+   "query": "xiangqi game",
+   "video": "sample/bench2/950nyyjOirU.mp4"
+  },
+  {
+   "id": "0ABrpbjoHCk",
+   "sec": 287,
+   "title": "How to play Shogi (Japanese Chess)",
+   "query": "chinese chess game",
+   "video": "sample/bench2/0ABrpbjoHCk.mp4"
+  },
+  {
+   "id": "t6XUYjnLi9Q",
+   "sec": 721,
+   "title": "2019年腾讯棋牌天天象棋全国象棋甲级 联赛/集合最佳对局/ 季后赛 决赛-2 杭州 王天一 红先负 四川 孟辰",
+   "query": "天天象棋 对局",
+   "video": "sample/bench2/t6XUYjnLi9Q.mp4"
+  },
+  {
+   "id": "R-3yGxfU-Xc",
+   "sec": 391,
+   "title": "象棋名局复盘：曹岩磊弃2车1马 微汗生擒 泰州棋王 弃子世无双 很哇塞",
+   "query": "象棋 比赛 复盘",
+   "video": "sample/bench2/R-3yGxfU-Xc.mp4"
+  },
+  {
+   "id": "VqJ3XUN9W9M",
+   "sec": 390,
+   "title": "象棋传奇经典棋王精彩对局五羊杯胡荣华vs许银川实战比赛复盘",
+   "query": "象棋 比赛 复盘",
+   "video": "sample/bench2/VqJ3XUN9W9M.mp4"
+  },
+  {
+   "id": "pFe4rfn786U",
+   "sec": 213,
+   "title": "康熙象棋古譜傳世名局 #天天象棋段位水平解讀 #象棋神之一手 #象棋殺招 #象棋殺法",
+   "query": "天天象棋 对局",
+   "video": "sample/bench2/pFe4rfn786U.mp4"
+  },
+  {
+   "id": "I1FI67zoGco",
+   "sec": 139,
+   "title": "THAILAND VS INDONESIA // 17th WORLD XIANGQI CHAMPIONSHIP 2022 ROUND 3 MEN'S INDI",
+   "query": "xiangqi tournament",
+   "video": "sample/bench2/I1FI67zoGco.mp4"
+  },
+  {
+   "id": "x1cXZy3y3Pc",
+   "sec": 285,
+   "title": "顶级清场小技巧 高手必学 遇到承受力差的大爷 谨慎使用 #象棋 #象棋残局 #婉兮象棋",
+   "query": "象棋 实战",
+   "video": "sample/bench2/x1cXZy3y3Pc.mp4"
+  },
+  {
+   "id": "vklqOLf6mtU",
+   "sec": 336,
+   "title": "A Chess Player’s Guide to Xiangqi | How to Play Chinese Chess",
+   "query": "xiangqi game",
+   "video": "sample/bench2/vklqOLf6mtU.mp4"
+  },
+  {
+   "id": "SVEjj33X-ps",
+   "sec": 396,
+   "title": "#中国象棋#布局陷阱#象棋布局#象棋飞刀#棋仙钟珍",
+   "query": "象棋 布局 陷阱",
+   "video": "sample/bench2/SVEjj33X-ps.mp4"
+  },
+  {
+   "id": "n6AibKmFJ-8",
+   "sec": 367,
+   "title": "棋仙钟珍：冷门邪门布局-金钩炮，钟珍的风云崛起 #象棋 #中国象棋 #中國象棋講解 #游戏 #象棋教学 #games #chess #chinesechess ",
+   "query": "象棋 布局",
+   "video": "sample/bench2/n6AibKmFJ-8.mp4"
+  },
+  {
+   "id": "GrlL5s7mmMs",
+   "sec": 797,
+   "title": "WC Xiangqi Championship 2025",
+   "query": "xiangqi tournament",
+   "video": "sample/bench2/GrlL5s7mmMs.mp4"
+  },
+  {
+   "id": "O2vBX0GZ8HY",
+   "sec": 226,
+   "title": "Basic rules and gameplay of Chinese chess #meocotuong #cotuong",
+   "query": "cờ tướng bàn cờ thật",
+   "video": "sample/bench2/O2vBX0GZ8HY.mp4"
+  },
+  {
+   "id": "OIRLzgFgSac",
+   "sec": 476,
+   "title": "2025象棋世锦赛惨败！许银川点评：越南棋手赢得冠军是必然？",
+   "query": "象棋 比赛 复盘",
+   "video": "sample/bench2/OIRLzgFgSac.mp4"
+  },
+  {
+   "id": "o9mfFlSR95c",
+   "sec": 390,
+   "title": "象棋传奇经典棋王精彩对局五羊杯胡荣华vs许银川实战比赛复盘",
+   "query": "象棋 比赛 复盘",
+   "video": "sample/bench2/o9mfFlSR95c.mp4"
+  },
+  {
+   "id": "8OSpD1Lo-P8",
+   "sec": 681,
+   "title": "Trận đấu cờ tướng công đài hay của những cao thủ cờ tướng  Misa2016 vs Hongky197",
+   "query": "cờ tướng online",
+   "video": "sample/bench2/8OSpD1Lo-P8.mp4"
+  },
+  {
+   "id": "RkTKTa_5730",
+   "sec": 240,
+   "title": "龟背炮，极限运动#象棋技巧教学 #象棋精妙杀招 #每日一盘象棋提升智商 #象棋布局飞刀与陷阱",
+   "query": "象棋 实战",
+   "video": "sample/bench2/RkTKTa_5730.mp4"
+  },
+  {
+   "id": "OlJ2CoWG71s",
+   "sec": 600,
+   "title": "Hu Ronghua Vs Wang Tianyi - Champion Vs Champion (AMAZING - MUST SEE!!!)",
+   "query": "xiangqi tournament",
+   "video": "sample/bench2/OlJ2CoWG71s.mp4"
+  },
+  {
+   "id": "7cX3IPO3lQk",
+   "sec": 889,
+   "title": "2023 Asian Games Xiangqi Men's Individual Final | Chinese Chess Game Commentary",
+   "query": "xiangqi game",
+   "video": "sample/bench2/7cX3IPO3lQk.mp4"
+  },
+  {
+   "id": "Lcb9lStVWEA",
+   "sec": 448,
+   "title": "象棋直播间的残局 几万人束手无策 #象棋残局 #象棋直播",
+   "query": "象棋 残局 实战",
+   "video": "sample/bench2/Lcb9lStVWEA.mp4"
+  },
+  {
+   "id": "mKKorSEC1Zw",
+   "sec": 230,
+   "title": "飞刀一出手，强到没朋友！中国象棋布局陷阱，专杀过宫炮 #中国象棋",
+   "query": "象棋 布局 陷阱",
+   "video": "sample/bench2/mKKorSEC1Zw.mp4"
+  },
+  {
+   "id": "XV_EAJaPcUs",
+   "sec": 420,
+   "title": "East Chess, Chinese Chess,Xiangqi Wonderful show! Wang Tianyi VS Zheng Weitong!",
+   "query": "xiangqi game",
+   "video": "sample/bench2/XV_EAJaPcUs.mp4"
+  },
+  {
+   "id": "fvmMnrVhRcc",
+   "sec": 679,
+   "title": "#中国象棋  #中国象棋博大精深  #象棋绝杀  #象棋实战对局",
+   "query": "象棋 实战",
+   "video": "sample/bench2/fvmMnrVhRcc.mp4"
+  },
+  {
+   "id": "JpWY4dRQ-uk",
+   "sec": 650,
+   "title": "中国象棋，汪洋vs许银川，精彩象棋对局。象棋飞刀，实力碰撞，精彩棋局，象甲比赛复盘。#象棋大师经典对局 #象棋 #许银川#天天象棋 #休闲娱乐",
+   "query": "象棋 比赛 复盘",
+   "video": "sample/bench2/JpWY4dRQ-uk.mp4"
+  },
+  {
+   "id": "EhRRBdd440Q",
+   "sec": 264,
+   "title": "A01象棋实战残局技巧 第1局 #中国象棋",
+   "query": "象棋 残局 实战",
+   "video": "sample/bench2/EhRRBdd440Q.mp4"
+  },
+  {
+   "id": "nq0Upi-Qtg4",
+   "sec": 876,
+   "title": "赢了请客  回马金枪  全军覆没 #象棋",
+   "query": "象棋 比赛 复盘",
+   "video": "sample/bench2/nq0Upi-Qtg4.mp4"
+  },
+  {
+   "id": "tQO20jPktek",
+   "sec": 385,
+   "title": "#象棋残局 #中国象棋#象棋高手 #残局#街头实战",
+   "query": "象棋 残局 实战",
+   "video": "sample/bench2/tQO20jPktek.mp4"
+  },
+  {
+   "id": "JnRxBOtrcTQ",
+   "sec": 263,
+   "title": "2025五羊杯复赛第一轮 王禹博大战象棋大师刘奕达",
+   "query": "象棋 比赛 复盘",
+   "video": "sample/bench2/JnRxBOtrcTQ.mp4"
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+ANrcb4hN5tI: 0 moves, 0 resync, 127s
+bbX_2SjI4ts: 0 moves, 0 resync, 119s
+950nyyjOirU: 0 moves, 0 resync, 206s
+0ABrpbjoHCk: 0 moves, 0 resync, 111s
+t6XUYjnLi9Q: 160 moves, 0 resync, 258s
+R-3yGxfU-Xc: 44 moves, 32 resync, 78s
+VqJ3XUN9W9M: 104 moves, 13 resync, 139s
+pFe4rfn786U: 44 moves, 1 resync, 98s
+I1FI67zoGco: 112 moves, 0 resync, 64s
+x1cXZy3y3Pc: 6 moves, 13 resync, 94s
+vklqOLf6mtU: 0 moves, 0 resync, 134s
+SVEjj33X-ps: 96 moves, 12 resync, 110s
+n6AibKmFJ-8: 47 moves, 7 resync, 139s
+GrlL5s7mmMs: 54 moves, 18 resync, 320s
+O2vBX0GZ8HY: 0 moves, 0 resync, 49s
+OIRLzgFgSac: 0 moves, 0 resync, 153s
+o9mfFlSR95c: 94 moves, 12 resync, 136s
+8OSpD1Lo-P8: 55 moves, 8 resync, 212s
+RkTKTa_5730: 38 moves, 4 resync, 148s
+OlJ2CoWG71s: 152 moves, 19 resync, 145s
+7cX3IPO3lQk: 108 moves, 12 resync, 214s
+Traceback (most recent call last):
+  File "C:\Users\ASUS\Desktop\co-tuong\proto\bench_run.py", line 35, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\ASUS\Desktop\co-tuong\proto\bench_run.py", line 30, in main
+    d = json.load(open(f"{B}/out/{tag}.moves.json", encoding="utf-8"))
+                  ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'bench2/out/Lcb9lStVWEA.moves.json'
+Lcb9lStVWEA: 0 moves, 0 resync, 108s
+mKKorSEC1Zw: 51 moves, 5 resync, 84s
+XV_EAJaPcUs: 68 moves, 13 resync, 153s
+fvmMnrVhRcc: 0 moves, 0 resync, 213s
+JpWY4dRQ-uk: 124 moves, 0 resync, 140s
+EhRRBdd440Q: 0 moves, 0 resync, 91s
+nq0Upi-Qtg4: 0 moves, 0 resync, 205s
+tQO20jPktek: 0 moves, 0 resync, 102s
+JnRxBOtrcTQ: 79 moves, 5 resync, 68s

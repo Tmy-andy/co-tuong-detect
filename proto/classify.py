@@ -152,7 +152,7 @@ def detect_red_at_bottom(canon):
 
 
 class TemplateClassifier:
-    def __init__(self, canon, red_at_bottom, ref_view_state=None):
+    def __init__(self, canon, red_at_bottom, ref_view_state=None, rotations=range(0, 360, 10), shifts=None, extra=()):
         # Template từ frame mẫu; nhãn = ref_view_state (toạ độ nhìn) hoặc thế khởi đầu
         init = ref_view_state
         if init is None:
@@ -168,16 +168,18 @@ class TemplateClassifier:
         self.missing = [(f, r) for r in range(board.RANKS) for f in range(board.FILES) if init[r][f] and (f, r) not in pieces]
         feats, labels = {board.RED: [], board.BLACK: []}, {board.RED: [], board.BLACK: []}
         cfeats = {board.RED: [], board.BLACK: []}
-        shifts = [(dx, dy) for dx in (-4, 0, 4) for dy in (-4, 0, 4)]
-        for (f, r), (x, y, rad) in pieces.items():
-            code = init[r][f]
-            if not code:
-                continue
-            side = board.side_of(code)
-            cfeats[side].append(color_features(char_crop(canon, x, y)))
-            for a in _augment(char_crop(canon, x, y), range(0, 360, 10), shifts):
-                feats[side].append(feature(a))
-                labels[side].append(code)
+        shifts = shifts or [(dx, dy) for dx in (-4, 0, 4) for dy in (-4, 0, 4)]
+        # Extra (canon, view state) pairs add templates from other confirmed positions
+        for img, lab, pcs in [(canon, init, pieces)] + [(c2, s2, self.detect(c2)) for c2, s2 in extra]:
+            for (f, r), (x, y, rad) in pcs.items():
+                code = lab[r][f]
+                if not code or code == board.UNKNOWN:
+                    continue
+                side = board.side_of(code)
+                cfeats[side].append(color_features(char_crop(img, x, y)))
+                for a in _augment(char_crop(img, x, y), rotations, shifts):
+                    feats[side].append(feature(a))
+                    labels[side].append(code)
         self.feats = {s: np.stack(v) for s, v in feats.items()}
         self.labels = {s: np.array(v) for s, v in labels.items()}
         self.red_at_bottom = red_at_bottom
@@ -243,6 +245,71 @@ class TemplateClassifier:
         return state, conf
 
 
+class GridTemplateClassifier:
+    # Per-video kNN over all 90 intersections (32 pieces + 58 empty cells of the opening), no Hough; for styles Hough misses
+    def __init__(self, canon, red_at_bottom, min_sim=0.35, rotations=range(-20, 21, 10), shifts=None, offset=(0.0, 0.0)):
+        init = board.initial_state() if red_at_bottom else board.rotate180(board.initial_state())
+        shifts = shifts or [(dx, dy) for dx in (-4, 0, 4) for dy in (-4, 0, 4)]
+        self.offset = offset
+        feats, labels, cfeats = [], [], {board.RED: [], board.BLACK: []}
+        for r in range(board.RANKS):
+            for f in range(board.FILES):
+                x, y = grid.canon_point(f, r)
+                crop = char_crop(canon, x + offset[0], y + offset[1])
+                if init[r][f]:
+                    cfeats[board.side_of(init[r][f])].append(color_features(crop))
+                for a in _augment(crop, rotations, shifts):
+                    feats.append(feature(a))
+                    labels.append(init[r][f])
+        self.feats, self.labels = np.stack(feats), np.array(labels)
+        # Glyphs can be identical for both sides, so the side comes from a colour model learnt on the opening pieces
+        self.side = np.array([board.side_of(c) if c else "" for c in labels])
+        self.color = ColorModel(np.stack(cfeats[board.RED]), np.stack(cfeats[board.BLACK]))
+        self.red_at_bottom, self.min_sim = red_at_bottom, min_sim
+        self.n_ref, self.radius, self.missing = 32, grid.STEP * 0.4, []
+
+    def predict_state(self, canon):
+        ox, oy = self.offset
+        crops = [char_crop(canon, grid.canon_point(f, r)[0] + ox, grid.canon_point(f, r)[1] + oy)
+                 for r in range(board.RANKS) for f in range(board.FILES)]
+        sim = np.stack([feature(c) for c in crops]) @ self.feats.T
+        empty = self.side == ""
+        codes = [[""] * board.FILES for _ in range(board.RANKS)]
+        conf = np.zeros((board.RANKS, board.FILES), np.float32)
+        for k in range(len(crops)):
+            r, f = divmod(k, board.FILES)
+            e, p = sim[k][empty].max(), sim[k][~empty].max()
+            if max(e, p) < self.min_sim:
+                conf[r, f] = -1
+            elif p > e:
+                own = self.side == self.color(crops[k])
+                i = int(np.where(own, sim[k], -9).argmax())
+                codes[r][f], conf[r, f] = str(self.labels[i]), float(sim[k, i])
+        state = tuple(tuple(row) for row in codes)
+        if not self.red_at_bottom:
+            state, conf = board.rotate180(state), conf[::-1, ::-1]
+        return state, conf
+
+
+def opening_offset(canon):
+    # Median disc-centre offset of the 32 opening pieces, from Hough on each 64 px cell crop (same as the app); canonical px
+    dx, dy = [], []
+    h = grid.STEP // 2
+    for (f, r) in INITIAL_CELLS:
+        x, y = grid.canon_point(f, r)
+        crop = cv2.resize(canon[y - h:y + h, x - h:x + h], (64, 64), interpolation=cv2.INTER_AREA)
+        g = cv2.medianBlur(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), 5)
+        circ = cv2.HoughCircles(g, cv2.HOUGH_GRADIENT, dp=1, minDist=64, param1=120, param2=18, minRadius=17, maxRadius=32)
+        if circ is not None:
+            cx, cy, _ = min(circ[0], key=lambda c: (c[0] - 32) ** 2 + (c[1] - 32) ** 2)
+            dx.append((cx - 32) * grid.STEP / 64)
+            dy.append((cy - 32) * grid.STEP / 64)
+    if len(dx) < 8:
+        return (0.0, 0.0)
+    lim = 0.3 * grid.STEP
+    return (float(np.clip(np.median(dx), -lim, lim)), float(np.clip(np.median(dy), -lim, lim)))
+
+
 INITIAL_CELLS = {(f, r) for r in range(board.RANKS) for f in range(board.FILES) if board.INITIAL[r][f] != "."}
 
 
@@ -260,6 +327,36 @@ def initial_match(canon):
 def is_initial_position(canon, min_hit=30, max_extra=1):
     hit, extra = initial_match(canon)
     return hit >= min_hit and extra <= max_extra
+
+
+INITIAL_MASK = np.array([[board.INITIAL[r][f] != "." for f in range(board.FILES)] for r in range(board.RANKS)]).ravel()
+
+
+def _cell_feats(canon):
+    # Per intersection: median Lab of the centre patch, gray std, mean |Laplacian| (style-agnostic piece evidence)
+    out = []
+    h = int(grid.STEP * 0.3)
+    for r in range(board.RANKS):
+        for f in range(board.FILES):
+            x, y = grid.canon_point(f, r)
+            c = canon[y - h:y + h, x - h:x + h]
+            lab = cv2.cvtColor(c, cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(np.float32)
+            g = cv2.cvtColor(c, cv2.COLOR_BGR2GRAY).astype(np.float32)
+            out.append(np.concatenate([np.median(lab, 0), [g.std(), np.abs(cv2.Laplacian(g, cv2.CV_32F)).mean()]]))
+    f = np.array(out)
+    return (f - f.mean(0)) / (f.std(0) + 1e-6)
+
+
+def initial_score(canon):
+    # Cells (of 90) matching the opening occupancy by leave-one-out nearest centroid; the opening scores ~85+, mid-game <= ~75
+    F, M = _cell_feats(canon), INITIAL_MASK
+    s1, s0, n1, n0 = F[M].sum(0), F[~M].sum(0), M.sum(), (~M).sum()
+    ok = 0
+    for i in range(len(F)):
+        c1 = (s1 - F[i]) / (n1 - 1) if M[i] else s1 / n1
+        c0 = s0 / n0 if M[i] else (s0 - F[i]) / (n0 - 1)
+        ok += (np.linalg.norm(F[i] - c1) < np.linalg.norm(F[i] - c0)) == M[i]
+    return int(ok)
 
 
 class CnnClassifier:

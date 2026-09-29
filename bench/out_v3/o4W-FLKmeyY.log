@@ -1,0 +1,294 @@
+o4W-FLKmeyY: thế khởi đầu tìm thấy, CNN đúng 21/32, frame hợp lệ CNN 0% / kNN 90% -> kNN theo video
+o4W-FLKmeyY: 640x360 758s, red_at_bottom=True, quân ở frame mẫu=32, R=38, offset=(-4,-4), thiếu template: [(6, 3), (2, 6)]
+[    0.5s] state đầu tiên = thế khởi đầu
+[    3.2s]   1. r c3c4 
+[    4.8s]   ? 1 ô khác: g6:p>C
+[    6.1s]   2. b g6g5 
+[    9.6s]   3. r b0c2 
+[   11.2s]   ? 1 ô khác: h9:h>P
+[   12.3s]   ? 1 ô khác: h9:h>.
+[   12.5s]   4. b h9g7 
+[   14.1s]   ? 1 ô khác: b9:h>P
+[   15.5s]   5. r b2a2 
+[   17.3s]   ? 1 ô khác: b9:h>P
+[   18.4s]   ? 1 ô khác: b9:h>.
+[   18.7s]   6. b b9c7 
+[   21.6s]   7. r a0b0 
+[   23.7s]   ? 1 ô khác: a9:r>E
+[   24.8s]   8. b a9b9 
+[   27.7s]   ? 1 ô khác: h0:H>.
+[   28.0s]   9. r h0i2 
+[   29.6s]   ? 1 ô khác: b7:c>C
+[   30.7s]   ? 1 ô khác: b7:c>.
+[   30.9s]  10. b b7b3 
+[   34.4s]   ? 1 ô khác: c0:E>.
+[   34.7s]  11. r c0e2 
+[   37.3s]   ? 1 ô khác: c9:e>K
+[   37.6s]   ? 1 ô khác: c9:e>E
+[   38.4s]   ? 1 ô khác: c9:e>.
+[   38.7s]  12. b c9e7 
+[   42.4s]  13. r i0i1 
+[   44.8s]   ? 1 ô khác: i9:r>E
+[   46.1s]  14. b i9i8 
+[   49.9s]   ? 1 ô khác: i1:R>.
+[   50.1s]  15. r i1f1 
+[   52.5s]   ? 1 ô khác: i8:r>E
+[   53.6s]   ? 1 ô khác: i8:r>.
+[   53.9s]  16. b i8b8 
+[   57.6s]  17. r i3i4 
+[   60.0s]   ? 1 ô khác: b8:r>E
+[   61.3s]   ? 1 ô khác: b8:r>.
+[   61.6s]  18. b b8b5 
+[   65.3s]  19. r f1f8 
+[   67.7s]   ? 1 ô khác: b3:c>C
+[   69.1s]  20. b b3c3 
+[   73.6s]  21. r b0b5 
+[   76.8s]   ? 1 ô khác: b9:r>C
+[   78.4s]  22. b b9b5 
+[   81.3s] sửa lại 1 nước vừa ghi
+[   81.3s]  22. b b9b8 sửa
+[   81.3s]  23. r b5a5 sửa
+[   81.3s]  24. b b8b5 sửa
+[   81.3s]  25. r a5a6 sửa
+[   82.7s] sửa lại 4 nước vừa ghi
+[   82.7s]  22. b b9b5 sửa
+[   83.2s]  23. r a2a1 
+[   86.1s]   ? 1 ô khác: c6:p>C
+[   88.0s]  24. b c6c5 
+[   90.9s]   ? 1 ô khác: f9:a>E
+[   92.5s]   ? 1 ô khác: f8:R>.
+[   92.8s]  25. r f8f4 
+[   95.5s]   ? 1 ô khác: c5:p>C
+[   96.0s]   ? 1 ô khác: c5:p>R
+[   97.6s]  26. b c5c4 
+[  102.1s]  27. r f4c4 
+[  105.1s]   ? 1 ô khác: b5:r>E
+[  105.6s]   ? 1 ô khác: b5:r>C
+[  106.9s]  28. b b5c5 
+[  109.9s]   ? 1 ô khác: c3:c>C
+[  111.7s]  29. r c4c5 
+[  114.7s]   ? 1 ô khác: e7:e>K
+[  116.3s]   ? 1 ô khác: e7:e>.
+[  116.5s]  30. b e7c5 
+[  121.9s]  31. r h2h6 
+[  125.6s]   ? 1 ô khác: c5:e>K
+[  127.5s]  32. b c5e7 
+[  131.2s]   ? 1 ô khác: a6:p>R
+[  133.3s]  33. r h6g6 
+[  136.8s]   ? 1 ô khác: h7:c>C
+[  139.2s]  34. b h7h5 
+[  144.5s]   ? 1 ô khác: i2:H>.
+[  144.8s]  35. r i2h4 
+[  148.5s]   ? 1 ô khác: a6:p>C
+[  150.4s]  36. b a6a5 
+[  156.0s]   ? 1 ô khác: c2:H>.
+[  156.3s]  37. r c2b0 
+[  159.7s]   ? 1 ô khác: c3:c>C
+[  161.9s]  38. b c3b3 
+[  167.2s]   ? 1 ô khác: b0:H>.
+[  167.7s]  39. r b0d1 
+[  171.2s]   ? 1 ô khác: d9:a>A
+[  173.1s]  40. b d9e8 
+[  178.9s]  41. r g3g4 
+[  182.7s]   ? 1 ô khác: g5:p>C
+[  184.5s]  42. b g5g4 
+[  190.1s]   ? 1 ô khác: e2:E>.
+[  190.4s]  43. r e2g4 
+[  193.9s]   ? 1 ô khác: e6:p>C
+[  196.0s]  44. b e6e5 
+[  201.6s]  45. r g4e2 
+[  205.3s]   ? 1 ô khác: g7:h>P
+[  207.2s]   ? 1 ô khác: g7:h>.
+[  207.5s]  46. b g7e6 
+[  213.1s]  47. r g6f6 
+[  216.8s]   ? 1 ô khác: b3:c>C
+[  218.7s]  48. b b3b4 
+[  224.3s]   ? 1 ô khác: h4:H>.
+[  224.8s]  49. r h4f3 
+[  228.3s]   ? 1 ô khác: b4:c>C
+[  230.1s]  50. b b4f4 
+[  235.7s]   ? 1 ô khác: d1:H>.
+[  236.3s]  51. r d1b2 
+[  239.5s]   ? 1 ô khác: c7:h>P
+[  241.6s]  52. b c7d5 
+[  245.3s]   ? 1 ô khác: a5:p>R
+[  247.2s]   ? 1 ô khác: a1:C>.
+[  247.5s]  53. r a1a5 
+[  250.9s]   ? 1 ô khác: e5:p>C
+[  251.5s]   ? 1 ô khác: e5:p>R
+[  252.3s]   ? 1 ô khác: e5:p>C
+[  253.1s]  54. b e5e4 
+[  258.7s]   ? 1 ô khác: a5:C>.
+[  258.9s]  55. r a5h5 
+[  262.4s]   ? 1 ô khác: d5:h>P
+[  264.5s]  56. b d5f6 
+[  270.4s]  57. r h5h3 
+[  274.4s]   ? 1 ô khác: e4:p>R
+[  274.9s]   ? 1 ô khác: e4:p>E
+[  275.7s]  58. b e4d4 
+[  281.6s]  59. r d0e1 
+[  285.3s]   ? 1 ô khác: e6:h>P
+[  287.5s]  60. b e6c5 
+[  293.1s]  61. r h3i3 
+[  296.8s]   ? 1 ô khác: f6:h>P
+[  298.9s]  62. b f6h7 
+[  304.3s]   ? 1 ô khác: f3:H>.
+[  304.5s]  63. r f3h4 
+[  308.0s]   ? 1 ô khác: f4:c>C
+[  309.9s]   ? 1 ô khác: f4:c>.
+[  310.4s]  64. b f4i4 
+[  313.9s]   ? 1 ô khác: i6:p>R
+[  316.0s]  65. r h4i6 
+[  319.5s]   ? 1 ô khác: h7:h>P
+[  321.6s]  66. b h7f6 
+[  327.5s]  67. r i6h4 
+[  330.9s]   ? 1 ô khác: f6:h>P
+[  332.8s]  68. b f6h5 
+[  338.7s]  69. r b2a4 
+[  342.4s]   ? 1 ô khác: c5:h>P
+[  343.5s]   ? 1 ô khác: c5:h>H
+[  344.3s]  70. b c5a4 
+[  349.9s]  71. r a3a4 
+[  353.6s]   ? 1 ô khác: h5:h>P
+[  355.7s]  72. b h5f4 
+[  361.3s]  73. r i3f3 
+[  365.1s]   ? 1 ô khác: f4:h>P
+[  366.9s]   ? 1 ô khác: f4:h>.
+[  367.2s]  74. b f4e6 
+[  372.8s]  75. r a4a5 
+[  376.5s]   ? 1 ô khác: i4:c>C
+[  378.7s]  76. b i4i5 
+[  384.3s]  77. r f3f6 
+[  388.0s]   ? 1 ô khác: i5:c>C
+[  390.1s]  78. b i5h5 
+[  395.7s]  79. r a5b5 
+[  399.5s]   ? 1 ô khác: e6:h>P
+[  401.6s]  80. b e6f4 
+[  407.2s]  81. r h4f5 
+[  410.7s]   ? 1 ô khác: f4:h>P
+[  412.5s]   ? 1 ô khác: f4:h>.
+[  413.1s]  82. b f4d5 
+[  418.4s]  83. r f6d6 
+[  422.1s]   ? 1 ô khác: d4:p>C
+[  424.0s]  84. b d4e4 
+[  428.0s]   ? 1 ô khác: e4:p>R
+[  429.9s]  85. r e3e4 
+[  433.6s]   ? 1 ô khác: d5:h>P
+[  435.5s]  86. b d5c3 
+[  441.1s]   ? 1 ô khác: f5:H>.
+[  441.6s]  87. r f5h6 
+[  444.8s]   ? 1 ô khác: c3:h>P
+[  446.9s]  88. b c3e4 
+[  452.8s]  89. r h6g8 
+[  453.6s]   ? 1 ô khác: e9:k>E
+[  454.4s]   ? 1 ô khác: e9:k>K
+[  456.8s]   ? 1 ô khác: e9:k>C
+[  456.8s] RESYNC (3 state, 3.2s): 1 ô khác — nhận state mới
+[  458.4s]   ? 2 ô khác: d9:.>k e9:C>.
+[  461.6s] RESYNC (quá lâu không giải thích được): 2 ô khác — nhận state mới
+[  464.0s]  90. r d6d4 
+[  467.7s]   ? 1 ô khác: h5:c>C
+[  469.6s]   ? 1 ô khác: h5:c>.
+[  469.9s]  91. b h5e5 
+[  475.5s]  92. r b5b6 
+[  479.5s]   ? 1 ô khác: e4:h>P
+[  480.3s]   ? 1 ô khác: e4:h>H
+[  481.3s]  93. b e4f2 
+[  487.2s]  94. r e0d0 
+[  490.7s]   ? 1 ô khác: f2:h>P
+[  492.8s]  95. b f2e4 
+[  498.4s]  96. r b6c6 
+[  502.1s]   ? 1 ô khác: e8:a>A
+[  504.0s]  97. b e8f7 
+[  507.7s]   ? 1 ô khác: e7:e>E
+[  509.9s]  98. r g8f6 
+[  513.3s]   ? 1 ô khác: e5:c>C
+[  515.5s]  99. b e5f5 
+[  521.3s] 100. r f6d7 
+[  522.1s]   ? 1 ô khác: d9:k>R
+[  524.3s]   ? 1 ô khác: d9:k>K
+[  524.8s]   ? 2 ô khác: d9:k>K f5:c>C
+[  524.8s] RESYNC (3 state, 2.7s): 2 ô khác — nhận state mới
+[  525.1s]   ? 1 ô khác: d9:k>R
+[  525.6s]   ? 1 ô khác: d9:k>K
+[  526.9s]   ? 3 ô khác: d9:k>R d5:.>c f5:C>.
+[  526.9s] RESYNC (3 state, 1.9s): 3 ô khác — nhận state mới
+[  527.2s]   ? 1 ô khác: d9:R>k
+[  530.4s] RESYNC (quá lâu không giải thích được): 1 ô khác — nhận state mới
+[  532.8s] 101. r d0e0 
+[  536.3s]   ? 1 ô khác: d9:k>R
+[  538.4s] 102. b d9d8 
+[  544.0s] 103. r d7e5 
+[  545.1s]   ? 1 ô khác: d8:k>K
+[  547.2s]   ? 1 ô khác: d8:k>R
+[  548.0s]   ? 1 ô khác: d8:k>C
+[  548.0s] RESYNC (3 state, 2.9s): 1 ô khác — nhận state mới
+[  548.5s]   ? 1 ô khác: d8:C>R
+[  549.9s]   ? 2 ô khác: d8:C>. e8:.>k
+[  551.7s] RESYNC (quá lâu không giải thích được): 2 ô khác — nhận state mới
+[  555.5s] 104. r e5f7 
+[  558.9s]   ? 1 ô khác: e4:h>P
+[  561.1s] 105. b e4g5 
+[  564.8s]   ? 1 ô khác: g9:e>P
+[  566.7s]   ? 1 ô khác: f7:H>.
+[  566.9s] 106. r f7e5 
+[  570.7s]   ? 1 ô khác: e8:k>R
+[  572.8s] 107. b e8e9 
+[  578.1s]   ? 1 ô khác: e2:E>.
+[  578.4s] 108. r e2g4 
+[  581.9s]   ? 1 ô khác: f9:a>R
+[  584.0s] 109. b f9e8 
+[  589.6s]   ? 1 ô khác: g0:E>.
+[  589.9s] 110. r g0e2 
+[  593.3s]   ? 1 ô khác: g5:h>P
+[  595.7s] 111. b g5f7 
+[  599.2s]   ? 1 ô khác: f7:h>H
+[  601.1s] 112. r e5g6 
+[  604.8s]   ? 1 ô khác: d5:c>C
+[  606.7s]   ? 1 ô khác: d5:c>.
+[  606.9s] 113. b d5h5 
+[  612.5s] 114. r d4e4 
+[  616.3s]   ? 1 ô khác: h5:c>C
+[  618.4s] 115. b h5h6 
+[  624.0s] 116. r c6c7 
+[  627.7s]   ? 1 ô khác: h6:c>C
+[  629.9s] 117. b h6h5 
+[  635.2s]   ? 1 ô khác: e4:C>.
+[  635.5s] 118. r e4e6 
+[  639.2s]   ? 1 ô khác: f7:h>P
+[  641.3s] 119. b f7g5 
+[  646.9s] 120. r e6e3 
+[  650.4s]   ? 1 ô khác: g5:h>P
+[  652.5s] 121. b g5e6 
+[  658.1s] 122. r c7c8 
+[  661.9s]   ? 1 ô khác: e9:k>R
+[  664.0s] 123. b e9d9 
+[  669.6s] 124. r e1d2 
+[  673.3s]   ? 1 ô khác: h5:c>C
+[  675.2s]   ? 1 ô khác: h5:c>.
+[  675.7s] 125. b h5h0 
+[  681.1s] 126. r f0e1 
+[  684.8s]   ? 1 ô khác: h0:c>C
+[  686.7s]   ? 1 ô khác: h0:c>.
+[  687.2s] 127. b h0h7 
+[  692.8s] 128. r g6f8 
+[  696.3s]   ? 1 ô khác: h7:c>C
+[  698.4s] 129. b h7f7 
+[  704.0s]   ? 1 ô khác: e3:C>.
+[  704.3s] 130. r e3i3 
+[  707.7s]   ? 1 ô khác: g9:e>K
+[  709.6s] 131. b g9i7 
+[  715.5s] 132. r i3h3 
+[  718.9s]   ? 1 ô khác: d9:k>R
+[  721.1s] 133. b d9e9 
+[  726.7s] 134. r h3e3 
+[  730.7s]   ? 1 ô khác: i7:e>K
+[  732.3s]   ? 1 ô khác: i7:e>.
+[  732.5s] 135. b i7g5 
+[  738.1s] 136. r c8d8 
+[  741.9s]   ? 1 ô khác: e9:k>R
+[  743.7s] 137. b e9f9 
+[  747.7s]   ? 1 ô khác: e8:a>R
+[  748.5s]   ? 1 ô khác: e8:a>A
+[  749.6s] 138. r d8e8 
+2844 frame (0 bị che), 185.3s (15.4 fps). 138 nước, 7 resync

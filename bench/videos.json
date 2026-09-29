@@ -1,0 +1,159 @@
+{
+ "seed": 2026,
+ "queries": [
+  "cờ tướng hay",
+  "cờ tướng khai cuộc",
+  "cờ tướng tàn cuộc",
+  "cờ tướng bàn cờ thật",
+  "cờ tướng online",
+  "cờ tướng shorts",
+  "象棋 实战",
+  "象棋 布局",
+  "象棋 残局 实战",
+  "天天象棋 对局",
+  "xiangqi game",
+  "chinese chess game"
+ ],
+ "videos": [
+  {
+   "id": "8FON5TYobKM",
+   "sec": 710,
+   "title": "2019 Chinese National A league Game China vs Vietnam | Chinese Chess Game Commen",
+   "query": "chinese chess game",
+   "video": "sample/bench/8FON5TYobKM.mp4"
+  },
+  {
+   "id": "R7VbxsLol90",
+   "sec": 161,
+   "title": "下象棋别随便认输？走不下去还不如投降 不然比认输还狼狈 #象棋 #象棋残局 #婉兮象棋",
+   "query": "象棋 实战",
+   "video": "sample/bench/R7VbxsLol90.mp4"
+  },
+  {
+   "id": "fxqnvOj7Zdk",
+   "sec": 200,
+   "title": "How To Play Chinese Chess (Xiangqi)",
+   "query": "xiangqi game",
+   "video": "sample/bench/fxqnvOj7Zdk.mp4"
+  },
+  {
+   "id": "xtashJ7CLdw",
+   "sec": 706,
+   "title": "集合精彩对局 | 2019年腾讯棋牌天天象棋全国象棋 | 王天一vs孟辰",
+   "query": "天天象棋 对局",
+   "video": "sample/bench/xtashJ7CLdw.mp4"
+  },
+  {
+   "id": "r5I7QznIq_Q",
+   "sec": 155,
+   "title": "这个套路太牛逼了。#天天象棋 #象棋实战对局 #中国象棋博大精深 #象棋",
+   "query": "天天象棋 对局",
+   "video": "sample/bench/r5I7QznIq_Q.mp4"
+  },
+  {
+   "id": "7lTuJg2B6aU",
+   "sec": 632,
+   "title": "Wang Tianyi vs Xu Yinchuan, Promise Flying Knife",
+   "query": "xiangqi game",
+   "video": "sample/bench/7lTuJg2B6aU.mp4"
+  },
+  {
+   "id": "ISiXeUnRUw4",
+   "sec": 290,
+   "title": "一个老掉牙的残局，都说简单，一旦实战十个人九个赢不了！",
+   "query": "象棋 残局 实战",
+   "video": "sample/bench/ISiXeUnRUw4.mp4"
+  },
+  {
+   "id": "nApZihrdQGo",
+   "sec": 199,
+   "title": "How to play Chinese Chess",
+   "query": "xiangqi game",
+   "video": "sample/bench/nApZihrdQGo.mp4"
+  },
+  {
+   "id": "o4W-FLKmeyY",
+   "sec": 759,
+   "title": "刘欢(Liu Huan) vs 张婷婷(Zhang Tingting) | 第3轮 | 2026年全国象棋女子甲级联赛",
+   "query": "天天象棋 对局",
+   "video": "sample/bench/o4W-FLKmeyY.mp4"
+  },
+  {
+   "id": "jbYEIzw0_as",
+   "sec": 231,
+   "title": "公园象棋第一人 #下象棋的大爷 #街头象棋实战 #象棋上的智慧较量 #象棋高手在民间 #象棋高手对决 (1) 0724",
+   "query": "象棋 实战",
+   "video": "sample/bench/jbYEIzw0_as.mp4"
+  },
+  {
+   "id": "YBtaTnvGxug",
+   "sec": 559,
+   "title": "失传绝技，雷公炮最狠杀招#象棋高手 #象棋布局 #象棋绝杀",
+   "query": "象棋 布局",
+   "video": "sample/bench/YBtaTnvGxug.mp4"
+  },
+  {
+   "id": "lwgzrMkT3zk",
+   "sec": 770,
+   "title": "象棋残局的入门与提高：残局杀法与实战",
+   "query": "象棋 残局 实战",
+   "video": "sample/bench/lwgzrMkT3zk.mp4"
+  },
+  {
+   "id": "sRvvRRUgR3o",
+   "sec": 422,
+   "title": "很微妙的残局，象棋老师都翻车了！实战赢下来 妥妥的高手",
+   "query": "象棋 残局 实战",
+   "video": "sample/bench/sRvvRRUgR3o.mp4"
+  },
+  {
+   "id": "f08ZkPYViZU",
+   "sec": 643,
+   "title": "2019年腾讯棋牌天天象棋全国象棋甲级 联赛/集合最佳对局/季后赛 半决赛 1-2 河南 武俊强 红先胜 四川 李少庚",
+   "query": "天天象棋 对局",
+   "video": "sample/bench/f08ZkPYViZU.mp4"
+  },
+  {
+   "id": "n6kOGwMqptY",
+   "sec": 308,
+   "title": "Crushing Opponent in 10 turns in Chinese Chess | Xiangqi Game Demonstration",
+   "query": "xiangqi game",
+   "video": "sample/bench/n6kOGwMqptY.mp4"
+  },
+  {
+   "id": "ceVBsSlNn5g",
+   "sec": 364,
+   "title": "#中国象棋 #象棋对弈 #中国象棋实战对弈",
+   "query": "象棋 实战",
+   "video": "sample/bench/ceVBsSlNn5g.mp4"
+  },
+  {
+   "id": "IpV4gjqnKRk",
+   "sec": 147,
+   "title": "别以为双马稳赢 这盘残局坑 老手都栽跟头 #象棋 #象棋残局 #婉兮象棋 #运动大师班",
+   "query": "象棋 实战",
+   "video": "sample/bench/IpV4gjqnKRk.mp4"
+  },
+  {
+   "id": "1NF9Fx4jvjk",
+   "sec": 489,
+   "title": "顶尖之战！曹岩磊激战程宇东，绝情铁门栓｜2026年全国象棋男子甲级联赛｜曹岩磊｜程宇东",
+   "query": "象棋 实战",
+   "video": "sample/bench/1NF9Fx4jvjk.mp4"
+  },
+  {
+   "id": "7eK565Ot4rk",
+   "sec": 254,
+   "title": "Các thế cờ tướng tàn cuộc hay.",
+   "query": "cờ tướng tàn cuộc",
+   "video": "sample/bench/7eK565Ot4rk.mp4"
+  },
+  {
+   "id": "yyCFmc83rLs",
+   "sec": 690,
+   "title": "WANG TIAN YI vs LIU DA HUA - Xiangqi Match - Learning Chinese Chess",
+   "query": "chinese chess game",
+   "video": "sample/bench/yyCFmc83rLs.mp4"
+  }
+ ]
+}

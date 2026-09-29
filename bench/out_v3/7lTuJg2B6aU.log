@@ -1,0 +1,275 @@
+7lTuJg2B6aU: lưới lệch một ô (1, 0), đã tự sửa theo thế khởi đầu
+7lTuJg2B6aU: thế khởi đầu tìm thấy, CNN đúng 25/32, frame hợp lệ CNN 0% / kNN 97% -> kNN theo video
+7lTuJg2B6aU: 640x360 632s, red_at_bottom=True, quân ở frame mẫu=32, R=36, offset=(16,-2)
+[    5.6s] state đầu tiên = thế khởi đầu
+[   20.3s]   1. r h2e2 
+[   22.1s]   ? 1 ô khác: h9:h>.
+[   22.4s]   2. b h9g7 
+[   24.0s]   ? 1 ô khác: h0:H>.
+[   24.3s]   3. r h0g2 
+[   24.8s]   4. b i9h9 
+[   26.1s]   5. r i0h0 
+[   27.2s]   6. b b9c7 
+[   30.7s]   7. r g3g4 
+[   31.5s]   8. b c6c5 
+[   34.1s]   9. r b0a2 
+[   37.6s]   ? 1 ô khác: c9:e>.
+[   37.9s]  10. b c9e7 
+[   40.0s]  11. r a0a1 
+[   41.3s]  12. b d9e8 
+[   49.9s]  13. r a1c1 
+[   54.4s]   ? 1 ô khác: h7:c>.
+[   54.7s]  14. b h7h5 
+[   58.1s]   ? 1 ô khác: b2:C>.
+[   58.4s]  15. r b2b6 
+[   62.4s]   ? 1 ô khác: a9:r>.
+[   62.7s]  16. b a9d9 
+[   64.0s]   ? 1 ô khác: b6:C>.
+[   64.3s]  17. r b6g6 
+[   72.3s]  18. b a6a5 
+[   74.1s]  19. r g4g5 
+[   75.2s]   ? 1 ô khác: e7:e>.
+[   75.5s]  20. b e7g5 
+[   78.1s]   ? 1 ô khác: h0:R>.
+[   78.7s]  21. r h0h5 
+[   81.1s]   ? 1 ô khác: h9:r>.
+[   81.3s]  22. b h9h5 
+[   81.9s]   ? 1 ô khác: g6:C>.
+[   82.1s]  23. r g6g9 
+[   84.3s] RESYNC (quay lại thế cũ): quay về thế sau nước 17
+[   90.7s]   ? 1 ô khác: g9:e>.
+[   90.9s]  24. b g9i7 
+[   95.5s]  25. r c3c4 
+[   98.1s]   ? 1 ô khác: d9:r>.
+[   98.4s]  26. b d9d4 
+[  103.7s]  27. r g0i2 
+[  105.3s]  28. b c5c4 
+[  106.9s] RESYNC (quay lại thế cũ): quay về thế sau nước 27
+[  107.2s]   ? 1 ô khác: i2:E>.
+[  107.5s] RESYNC (quay lại thế cũ): quay về thế sau nước 26
+[  110.7s]  29. r g4g5 
+[  114.1s]   ? 1 ô khác: i7:e>.
+[  114.4s]  30. b i7g5 
+[  116.0s]  31. r c4c5 
+[  118.4s]   ? 1 ô khác: e7:e>.
+[  118.7s]  32. b e7c5 
+[  124.3s]  33. r c1b1 
+[  126.4s]  34. b b7b5 
+[  131.5s]  35. r a2c3 
+[  136.3s]  36. b d4c4 
+[  139.7s]   ? 1 ô khác: b1:R>.
+[  140.0s]  37. r b1b3 
+[  146.4s]   ? 1 ô khác: g5:e>.
+[  146.7s]  38. b g5e7 
+[  152.3s]  39. r e2c2 
+[  153.9s]   ? 1 ô khác: c4:r>.
+[  154.1s]  40. b c4g4 
+[  154.9s]   ? 1 ô khác: g4:r>.
+[  155.2s] RESYNC (quay lại thế cũ): quay về thế sau nước 39
+[  155.5s]   ? 1 ô khác: c2:C>.
+[  155.7s] RESYNC (quay lại thế cũ): quay về thế sau nước 38
+[  158.4s]   ? 1 ô khác: h0:R>.
+[  158.7s]  41. r h0h4 
+[  160.0s] sửa lại 1 nước vừa ghi
+[  160.0s]  41. r h0h1 sửa
+[  160.0s]  42. b c4h4 sửa
+[  160.0s]  43. r h1h4 sửa
+[  160.3s] sửa lại 3 nước vừa ghi
+[  160.3s]  41. r h0h4 sửa
+[  160.3s]  42. b c4h4 sửa
+[  161.1s]  43. r g2h4 
+[  164.0s]   ? 1 ô khác: h9:r>.
+[  164.3s]  44. b h9h6 
+[  166.4s] sửa lại 1 nước vừa ghi
+[  166.4s]  44. b h9h8 sửa
+[  166.4s]  45. r g6h6 sửa
+[  166.4s]  46. b h8h6 sửa
+[  166.7s] sửa lại 3 nước vừa ghi
+[  166.7s]  44. b h9h6 sửa
+[  166.7s]  45. r g6g1 sửa
+[  168.5s]   ? 1 ô khác: h6:r>.
+[  168.8s]  46. b h6f6 
+[  177.1s]  47. r b3b4 
+[  184.3s]   ? 1 ô khác: f6:r>.
+[  184.5s]  48. b f6f1 
+[  186.1s] sửa lại 1 nước vừa ghi
+[  186.1s]  48. b f6f5 sửa
+[  186.1s]  49. r g1f1 sửa
+[  186.1s]  50. b f5f1 sửa
+[  186.4s] sửa lại 3 nước vừa ghi
+[  186.4s]  48. b f6f1 sửa
+[  186.4s]  49. r g1g6 sửa
+[  188.5s]   ? 1 ô khác: f1:r>.
+[  188.8s]  50. b f1c1 
+[  192.8s]  51. r c3e4 
+[  197.6s]  52. b c1c0 
+[  198.9s]  53. r e4f6 
+[  202.1s]  54. b e8f7 
+[  205.6s] RESYNC (quay lại thế cũ): quay về thế sau nước 53
+[  206.1s] RESYNC (quay lại thế cũ): quay về thế sau nước 52
+[  206.9s] RESYNC (quay lại thế cũ): quay về thế sau nước 51
+[  209.1s]   ? 1 ô khác: h5:c>.
+[  209.3s]  55. b h5e5 
+[  213.6s]   ? 1 ô khác: h4:H>.
+[  213.9s]  56. r h4f5 
+[  215.7s]   ? 1 ô khác: g7:h>.
+[  216.0s]  57. b g7i8 
+[  218.1s]  58. r e4g3 
+[  231.2s]  59. b c1d1 
+[  233.9s]   ? 1 ô khác: e2:C>.
+[  234.1s]  60. r e2e5 
+[  237.1s]  61. b e6e5 
+[  246.7s]   ? 1 ô khác: g6:C>.
+[  246.9s]  62. r g6c6 
+[  254.1s]   ? 1 ô khác: d1:r>.
+[  254.7s]  63. b d1d6 
+[  261.3s]   ? 1 ô khác: f5:H>.
+[  261.6s]  64. r f5e7 
+[  265.9s]  65. b d6e6 
+[  267.5s]  66. r e7c8 
+[  269.9s]   ? 1 ô khác: c8:H>.
+[  270.1s] RESYNC (quay lại thế cũ): quay về thế sau nước 65
+[  270.7s] RESYNC (quay lại thế cũ): quay về thế sau nước 64
+[  276.8s]  67. b e8d7 
+[  285.1s]  68. r b4b5 
+[  286.4s]  69. b d6c6 
+[  288.3s]  70. r e7g8 
+[  290.9s]  71. b e9e8 
+[  291.7s]   ? 1 ô khác: b5:R>.
+[  292.0s]  72. r b5b8 
+[  292.8s]   ? 1 ô khác: b8:R>.
+[  293.1s] RESYNC (quay lại thế cũ): quay về thế sau nước 71
+[  293.3s] RESYNC (quay lại thế cũ): quay về thế sau nước 70
+[  294.9s]  73. b e9d9 
+[  300.5s]  74. r i3i4 
+[  302.4s]   ? 1 ô khác: c6:r>.
+[  302.7s]  75. b c6g6 
+[  303.7s]   ? 1 ô khác: g6:r>.
+[  304.0s] RESYNC (quay lại thế cũ): quay về thế sau nước 74
+[  304.5s] RESYNC (quay lại thế cũ): quay về thế sau nước 73
+[  306.7s]   ? 1 ô khác: g3:H>.
+[  306.9s]  76. r g3f5 
+[  329.3s]   ? 1 ô khác: f9:a>.
+[  329.6s]  77. b f9e8 
+[  333.6s]  78. r b5b7 
+[  340.0s]  79. b d9d8 
+[  348.0s]   ? 1 ô khác: c0:E>.
+[  348.3s]  80. r c0e2 
+[  349.9s]  81. b i6i5 
+[  351.5s]  82. r a3a4 
+[  353.1s]  83. b d8d9 
+[  354.1s]  84. r d0e1 
+[  356.0s]  85. b d9d8 
+[  356.8s]  86. r e1d2 
+[  358.4s]  87. b d8d9 
+[  359.2s]  88. r f0e1 
+[  361.3s]  89. b d9d8 
+[  366.1s]  90. r f5h4 
+[  373.6s]   ? 1 ô khác: i8:h>.
+[  373.9s]  91. b i8h6 
+[  377.9s]  92. r g8h6 
+[  378.7s]   ? 1 ô khác: c6:r>.
+[  378.9s]  93. b c6h6 
+[  382.9s]   ? 1 ô khác: h4:H>.
+[  383.2s]  94. r h4f3 
+[  390.9s]  95. b c7d5 
+[  397.6s]  96. r b7b5 
+[  400.5s]   ? 1 ô khác: h6:r>.
+[  400.8s]  97. b h6c6 
+[  402.4s]   ? 1 ô khác: f3:H>.
+[  402.7s]  98. r f3e5 
+[  408.5s]   ? 1 ô khác: c6:r>.
+[  408.8s]  99. b c6e6 
+[  409.6s] 100. r e3e4 
+[  410.9s] RESYNC (quay lại thế cũ): quay về thế sau nước 99
+[  411.2s] RESYNC (quay lại thế cũ): quay về thế sau nước 98
+[  411.5s]   ? 1 ô khác: e5:H>p
+[  411.7s] RESYNC (quay lại thế cũ): quay về thế sau nước 97
+[  412.0s]   ? 1 ô khác: c6:r>.
+[  412.3s] RESYNC (quay lại thế cũ): quay về thế sau nước 96
+[  415.5s]   ? 1 ô khác: d5:h>.
+[  415.7s] 101. b d5e3 
+[  418.1s] 102. r b5c5 
+[  429.3s] 103. b e5e4 
+[  433.1s]   ? 1 ô khác: c5:R>.
+[  433.3s] 104. r c5c8 
+[  434.4s] 105. b d8d9 
+[  435.5s] 106. r c8c9 
+[  436.0s] 107. b d9d8 
+[  437.1s]   ? 1 ô khác: f3:H>.
+[  437.3s] 108. r f3e5 
+[  442.9s] RESYNC (quay lại thế cũ): quay về thế sau nước 102
+[  447.5s]   ? 1 ô khác: h6:r>.
+[  447.7s] 109. b h6d6 
+[  454.9s]   ? 1 ô khác: c5:R>.
+[  455.2s] 110. r c5e5 
+[  459.7s]   ? 1 ô khác: e3:h>.
+[  460.0s] 111. b e3d5 
+[  461.3s]   ? 1 ô khác: e5:R>.
+[  461.6s] 112. r e5i5 
+[  464.3s]   ? 1 ô khác: d5:h>.
+[  464.5s] 113. b d5f4 
+[  466.1s]   ? 1 ô khác: i5:R>.
+[  466.4s] 114. r i5f5 
+[  468.0s] 115. b f4d3 
+[  470.7s]   ? 1 ô khác: f5:R>.
+[  470.9s] 116. r f5b5 
+[  480.8s]   ? 1 ô khác: d6:r>.
+[  481.1s] 117. b d6f6 
+[  484.8s] 118. r f3d4 
+[  485.9s]   ? 1 ô khác: f6:r>.
+[  486.1s] 119. b f6d6 
+[  488.0s]   ? 1 ô khác: b5:R>.
+[  488.3s] 120. r b5b8 
+[  489.1s] 121. b d8d9 
+[  490.4s] 122. r b8b9 
+[  490.9s] 123. b d9d8 
+[  492.8s] 124. r d4b5 
+[  497.3s] 125. b d6c6 
+[  499.7s]   ? 1 ô khác: b9:R>.
+[  500.0s] 126. r b9b7 
+[  504.5s]   ? 1 ô khác: d3:h>.
+[  504.8s] 127. b d3b2 
+[  510.1s] 128. r b5c7 
+[  520.0s] 129. b c6c7 
+[  521.3s] RESYNC (quay lại thế cũ): quay về thế sau nước 125
+[  524.0s] 130. r b9b7 
+[  526.9s] 131. b e8f7 
+[  533.9s]   ? 1 ô khác: b5:H>.
+[  534.1s] 132. r b5a7 
+[  542.9s]   ? 1 ô khác: c6:r>.
+[  543.2s] 133. b c6c9 
+[  548.3s] 134. r b7b6 
+[  552.3s]   ? 1 ô khác: d3:h>.
+[  552.5s] 135. b d3c5 
+[  560.5s] 136. r b6b8 
+[  562.4s] 137. b d8d9 
+[  563.7s]   ? 1 ô khác: b8:R>.
+[  564.0s] 138. r b8g8 
+[  575.5s] 139. b c9c7 
+[  577.1s] 140. r g8g9 
+[  577.9s] 141. b d9d8 
+[  579.2s] 142. r a7b9 
+[  581.6s]   ? 1 ô khác: b9:H>.
+[  581.9s] RESYNC (quay lại thế cũ): quay về thế sau nước 141
+[  582.1s] RESYNC (quay lại thế cũ): quay về thế sau nước 140
+[  582.9s] RESYNC (quay lại thế cũ): quay về thế sau nước 139
+[  583.2s]   ? 1 ô khác: c7:r>.
+[  583.5s] RESYNC (quay lại thế cũ): quay về thế sau nước 138
+[  586.9s]   ? 1 ô khác: c5:h>.
+[  587.2s] 143. b c5b7 
+[  591.7s] 144. r g8g9 
+[  592.5s] 145. b d9d8 
+[  593.3s]   ? 1 ô khác: g9:R>.
+[  593.6s] 146. r g9c9 
+[  595.2s]   ? 1 ô khác: b7:h>.
+[  595.5s] 147. b b7c9 
+[  596.5s]   ? 1 ô khác: a7:H>.
+[  596.8s] 148. r a7c6 
+[  598.7s] 149. b d8e8 
+[  600.8s] 150. r c6b4 
+[  608.8s]   ? 1 ô khác: c9:h>.
+[  609.1s] 151. b c9b7 
+[  610.4s]   ? 1 ô khác: b4:H>.
+[  610.7s] 152. r b4a6 
+2370 frame (3 bị che), 151.7s (15.6 fps). 152 nước, 24 resync

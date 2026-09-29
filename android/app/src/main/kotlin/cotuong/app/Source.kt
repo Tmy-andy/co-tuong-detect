@@ -195,4 +195,53 @@ class SequentialDecoder(private val path: String) {
         }
     }
 
+    // One decoded frame per time (keyframe before it, or the frame at it when exact), same codec path (colours) as forEachFrame
+    fun framesAt(times: List<Double>, isCancelled: () -> Boolean, exact: Boolean = false, onFrame: (Double, YuvFrame) -> Unit) {
+        val ex = MediaExtractor().apply { setDataSource(path) }
+        var track = -1; var fmt: MediaFormat? = null
+        for (i in 0 until ex.trackCount) {
+            val f = ex.getTrackFormat(i)
+            if (f.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true) { track = i; fmt = f; break }
+        }
+        require(track >= 0 && fmt != null) { "Không có track video" }
+        ex.selectTrack(track)
+        fmt.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
+        val codec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!)
+        codec.configure(fmt, null, null, 0)
+        codec.start()
+        val info = MediaCodec.BufferInfo()
+        try {
+            for (t in times) {
+                if (isCancelled()) break
+                ex.seekTo((t * 1_000_000).toLong(), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                codec.flush()
+                var inputDone = false
+                var got = false
+                while (!got) {
+                    if (!inputDone) {
+                        val inIdx = codec.dequeueInputBuffer(10_000)
+                        if (inIdx >= 0) {
+                            val n = ex.readSampleData(codec.getInputBuffer(inIdx)!!, 0)
+                            if (n < 0) { codec.queueInputBuffer(inIdx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inputDone = true }
+                            else { codec.queueInputBuffer(inIdx, 0, n, ex.sampleTime, 0); ex.advance() }
+                        }
+                    }
+                    val outIdx = codec.dequeueOutputBuffer(info, 10_000)
+                    if (outIdx >= 0) {
+                        if (info.size > 0 && (!exact || info.presentationTimeUs >= (t * 1_000_000).toLong() - 1000)) {
+                            codec.getOutputImage(outIdx)?.let { img ->
+                                val yf = YuvFrame.from(img, rotation)
+                                img.close()
+                                onFrame(info.presentationTimeUs / 1_000_000.0, yf)
+                            }
+                            got = true
+                        } else if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) got = true
+                        codec.releaseOutputBuffer(outIdx, false)
+                    }
+                }
+            }
+        } finally {
+            codec.stop(); codec.release(); ex.release()
+        }
+    }
 }

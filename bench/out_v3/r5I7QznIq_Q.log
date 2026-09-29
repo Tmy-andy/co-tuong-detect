@@ -1,0 +1,61 @@
+r5I7QznIq_Q: thế khởi đầu tìm thấy, CNN đúng 31/32, frame hợp lệ CNN 93% / kNN 87% -> CNN
+r5I7QznIq_Q: 480x854 154s, red_at_bottom=True, quân ở frame mẫu=31, R=35, offset=(-2,-12)
+[    1.3s] state đầu tiên = thế khởi đầu
+[    6.1s]   1. r h2e2 
+[   10.9s]   2. b h9g7 
+[   11.7s]   3. r h0g2 
+[   12.3s]   4. b i9h9 
+[   12.8s]   5. r i0h0 
+[   13.9s]   ? 1 ô khác: b9:h>.
+[   14.1s]   6. b b9c7 
+[   14.9s]   7. r c3c4 
+[   15.7s]   8. b g6g5 
+[   16.5s]   9. r b2c2 
+[   17.9s]   ? 1 ô khác: c9:e>.
+[   18.1s]  10. b c9e7 
+[   18.9s]   ? 1 ô khác: c5:.>P
+[   19.2s]  11. r c4c5 
+[   22.9s]  12. b e7c5 
+[   25.9s]   ? 2 ô khác: e7:.>e c5:e>P
+[   26.1s]   ? 2 ô khác: e7:.>e c5:e>P
+[   28.8s] RESYNC (quay lại thế cũ): quay về thế sau nước 11
+[   29.3s]  13. b e7c5 
+[   45.6s]  14. r b0a2 
+[   48.0s]  15. b a9b9 
+[   50.1s]  16. r a0b0 
+[   51.5s]  17. b b7b3 
+[   55.2s]  18. r a2c3 
+[   58.9s]  19. b b3e3 
+[   60.5s]  20. r g2e3 
+[   61.3s]  21. b b9b0 
+[   61.9s]   ? 1 ô khác: e3:H>.
+[   62.1s]  22. r e3f5 
+[   63.7s]  23. b d9e8 
+[   77.9s]   ? 1 ô khác: g7:h>H
+[   78.1s]  24. r f5g7 
+[   80.3s]  25. b h9h8 
+[   82.7s]   ? 1 ô khác: h8:r>p
+[   84.3s]  26. r c3d5 
+[   88.8s]  27. b h7h4 
+[   92.0s]  28. r g7i6 
+[   98.4s]  29. b h4e4 
+[   99.5s]   ? 1 ô khác: e2:C>.
+[  100.0s]  30. r e2e6 
+[  106.7s]  31. b c7e6 
+[  109.3s]  32. r i6h8 
+[  112.0s]  33. b b0c0 
+[  116.0s]  34. r h0h6 
+[  127.7s]  35. b e6d4 
+[  128.5s]   ? 1 ô khác: h6:R>.
+[  128.8s]  36. r h6e6 
+[  133.1s]   ? 1 ô khác: c2:C>e
+[  133.3s]   ? 2 ô khác: d4:h>. c2:C>e
+[  134.1s]  37. b d4c2 
+[  136.5s]   ? 1 ô khác: h8:H>.
+[  136.8s]  38. r h8f7 
+[  145.6s]  39. b e9d9 
+[  148.3s]  40. r e6d6 
+[  150.9s]  41. b e8d7 
+[  151.7s]   ? 1 ô khác: d6:R>.
+[  153.6s]  42. r d6d7 
+578 frame (15 bị che), 51.3s (11.3 fps). 42 nước, 1 resync

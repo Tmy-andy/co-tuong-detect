@@ -18,7 +18,7 @@ import kotlin.math.exp
 import kotlin.math.sqrt
 
 // 90-cell classifier on the ONNX CNN (assets/cell_cnn.onnx); returns a 90-char state + confidence
-class CellClassifier(context: Context) : AutoCloseable {
+class CellClassifier(context: Context) : FrameClassifier {
     private val env = OrtEnvironment.getEnvironment()
     private val session: OrtSession
     private val classes: List<String>
@@ -62,10 +62,10 @@ class CellClassifier(context: Context) : AutoCloseable {
     private var frameCount = 0
     var changeThresh = 0.05f                        // mean abs diff of normalized pixels
     var refreshEvery = 8                            // full re-scan every N frames
-    var lastInferred = 0
+    override var lastInferred = 0
     var tSample = 0L; var tRun = 0L
 
-    fun predictFrame(frame: YuvFrame, corners: DoubleArray): Result {
+    override fun predictFrame(frame: YuvFrame, corners: DoubleArray): Result {
         val sm = sampler ?: CellSampler(frame, corners, offsetX, offsetY).also { sampler = it }
         val s0 = System.nanoTime()
         sm.fill(frame, mean, std, rgb)

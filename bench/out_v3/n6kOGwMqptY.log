@@ -1,0 +1,77 @@
+n6kOGwMqptY: thế khởi đầu tìm thấy, CNN đúng 0/32, frame hợp lệ CNN 0% / kNN 97% -> kNN theo video
+n6kOGwMqptY: 640x360 308s, red_at_bottom=True, quân ở frame mẫu=32, R=45, offset=(2,-4)
+[    6.5s] state đầu tiên = thế khởi đầu
+[   23.5s]   ? 1 ô khác: h2:C>.
+[   23.8s]   1. r h2e2 
+[   25.0s]   ? 1 ô khác: h7:c>.
+[   25.3s]   2. b h7e7 
+[   26.8s]   3. r h0g2 
+[   28.5s]   4. b h9g7 
+[   31.5s]   5. r i0i1 
+[   34.0s]   6. b b7d7 
+[   36.8s]   ? 1 ô khác: i1:R>.
+[   37.0s]   7. r i1d1 
+[   41.3s]   8. b d9e8 
+[   45.5s]   9. r b2b6 
+[   46.5s]   ? 1 ô khác: c6:p>P
+[   73.1s]   ? 1 ô khác: b6:C>.
+[   73.6s]   ? 2 ô khác: b6:C>. e6:p>C
+[   75.1s]   ? 3 ô khác: g7:h>. b6:C>. e6:p>C
+[   75.3s] sửa lại 1 nước vừa ghi
+[   75.3s]   9. r e2e6 sửa
+[   75.3s]  10. b g7e6 sửa
+[   75.3s]  11. r b2e2 sửa
+[   75.8s]   ? 2 ô khác: e5:.>C e2:C>.
+[   76.3s]   ? 2 ô khác: e6:h>C e2:C>.
+[   77.8s]   ? 3 ô khác: e7:c>p e6:h>C e2:C>.
+[   78.8s] RESYNC (quá lâu không giải thích được): 3 ô khác — nhận state mới
+[   79.8s]   ? 1 ô khác: e7:p>c
+[   82.8s] RESYNC (quá lâu không giải thích được): 1 ô khác — nhận state mới
+[   84.6s]  12. b d7c7 
+[   97.6s]   ? 4 ô khác: d7:.>c g7:.>h b2:.>C e2:.>C
+[   97.8s] RESYNC (quay lại thế cũ): quay về thế sau nước 8
+[   99.3s]   ? 1 ô khác: b2:C>.
+[   99.8s]  13. r b2b6 
+[  108.1s]  14. b b9c7 
+[  109.9s]   ? 1 ô khác: b6:C>.
+[  110.6s]  15. r b6e6 
+[  112.9s]  16. b g7e6 
+[  114.4s]   ? 1 ô khác: e2:C>.
+[  114.9s]  17. r e2e6 
+[  117.6s]   ? 1 ô khác: e7:c>p
+[  129.9s]   ? 1 ô khác: d7:c>.
+[  130.6s]  18. b d7d0 
+[  135.4s]  19. r d1d0 
+[  137.4s]   ? 1 ô khác: c7:h>.
+[  137.9s]  20. b c7e6 
+[  146.9s] RESYNC (quay lại thế cũ): quay về thế sau nước 17
+[  160.7s]  21. b d7d0 
+[  166.7s]   ? 1 ô khác: d1:R>.
+[  167.2s]  22. r d1d7 
+[  168.4s]   ? 1 ô khác: c7:h>e
+[  178.2s] sửa lại 1 nước vừa ghi
+[  178.2s]  22. r d1d8 sửa
+[  178.2s]  23. b d0d7 sửa
+[  178.2s]  24. r d8d7 sửa
+[  178.9s]   ? 1 ô khác: b0:H>h
+[  179.4s] sửa lại 3 nước vừa ghi
+[  179.4s]  22. r d1d7 sửa
+[  179.4s]  23. b d0b0 sửa
+[  180.7s]  24. r a0b0 
+[  182.4s]  25. b a9a8 
+[  183.2s] sửa lại 1 nước vừa ghi
+[  183.2s]  25. b a9a7 sửa
+[  197.7s]  26. r e0d0 
+[  234.2s]   ? 1 ô khác: b0:R>.
+[  235.2s]   ? 2 ô khác: b9:.>R b0:R>.
+[  238.2s] RESYNC (quá lâu không giải thích được): 2 ô khác — nhận state mới
+[  239.2s]  27. b c7b9 
+[  241.5s]  28. r d7d9 
+[  245.2s]   ? 3 ô khác: b9:h>R c7:.>h d7:.>R
+[  245.5s]   ? 4 ô khác: b9:h>R d9:R>. c7:.>h d7:.>R
+[  248.2s] RESYNC (quá lâu không giải thích được): 4 ô khác — nhận state mới
+[  255.0s]  29. r b9c9 
+[  257.5s]  30. b c7d9 
+[  258.5s]   ? 1 ô khác: c9:R>.
+[  259.3s]  31. r c9d9 
+1230 frame (24 bị che), 99.3s (12.4 fps). 31 nước, 6 resync
