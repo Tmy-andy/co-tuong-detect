@@ -9,13 +9,13 @@ App Android nhận diện nước đi cờ tướng từ video, phát lại trê
 
 ## Trạng thái
 Giai đoạn 0–3 xong. Prototype Python (`proto/`) nhận link YouTube → tự căn lưới → nhận diện nước đi (kNN theo video hoặc CNN) và sinh dữ liệu train. App Android (`android/`) chạy end-to-end trên máy: link YouTube/file → kéo 4 góc + snap → nhận diện bằng CNN ONNX → phát lại trên bàn cờ (biên bản ký pháp WXF, chỉnh tốc độ) → tải video MP4.
-Kiến trúc, stack, các giai đoạn, kết quả và việc tiếp theo: [PLAN.md](PLAN.md).
+Kết quả kiểm thử và các vòng cải tiến: [bench/REPORT.md](bench/REPORT.md).
 
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `PLAN.md` | Kế hoạch chi tiết + kết quả từng giai đoạn |
+| `bench/`, `bench2/`, `train3/` | Bộ video YouTube ngẫu nhiên để kiểm thử, `bench/REPORT.md` ghi kết quả |
 | `proto/` | Prototype Python: `fetch.py` link YouTube → mp4, `ingest.py` link → nhãn, `harvest.py` tự tìm video, `calib.py` căn lưới (`--auto`/`--gui`), `autogrid.py`, `run.py` video → nước đi, `board.py` luật cờ, `classify.py` (kNN + CNN), `moves.py`, `occlusion.py`, `train.py` |
 | `android/` | App Android: `core/` (luật, theo dõi nước đi, ký pháp WXF — Kotlin thuần, có test), `app/` (tải video, nhận diện, replay, xuất MP4) |
 | `tools/` | `setup_android.ps1` cài toolchain, `build_android.ps1` build/cài APK lên LDPlayer, `serve_apk.py` phát APK qua mạng LAN cho điện thoại |
@@ -53,4 +53,3 @@ Video bắt đầu giữa ván: thêm `ref_state` (10 dòng × 9 ký tự, theo 
 
 ## Nguồn
 Khởi đầu từ [zhwuer/Chinese-Chess](https://github.com/zhwuer/Chinese-Chess): nhận diện nước đi bằng frame diff + HoughCircles + CNN phân loại quân.
-Phần nào được tái dụng, phần nào bỏ: xem mục 2 trong [PLAN.md](PLAN.md).
