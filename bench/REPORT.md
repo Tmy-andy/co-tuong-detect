@@ -230,3 +230,47 @@ histogram, nhận quân gộp một phép nhân ma trận mỗi bên.
 | xtashJ7CLdw (CNN) | 213 s | 112 s | khớp Python 164/170 (6 nước là 2 cặp đảo thứ tự, cùng thế) |
 
 Bản release arm64 trên LDPlayer chạy qua giả lập ARM nên chậm hơn (lwgz 315 s); máy thật arm64 không bị điều này.
+
+## Lần 8 - luật "đổi lượt" (Python + Kotlin)
+
+Nhiều lần mất dấu là nước đi hợp lệ bình thường nhưng bị từ chối vì tracker tính sai lượt (sót hoặc thừa một nước trước đó).
+Trước khi resync, thử giải thích thế quan sát bằng 1–2 nước bắt đầu từ bên kia; nhường cho "quay lại thế cũ" nếu thế đó đã có
+trong lịch sử. Thế cờ sau đó giống hệt thế resync sẽ nhận, chỉ khác là biên bản có nước đi thay vì một lần mất dấu.
+
+| | Trước | Sau |
+|---|---|---|
+| bench mất dấu | 12 | 7 (n6k0 3→0, lwgz 8→6) |
+| bench2 mất dấu | 46 | 41 (GrlL 15→13, 7cX3 1→0, VqJ3 2→1, n6Ai 4→3) |
+
+Không video nào tệ đi. Golden n6kOGwMqptY thêm vào test core (8/8, có 3 nước "đổi lượt").
+Đã thử và bỏ: giữ quân đã ghi cho mọi ô bị đọc sai loại (không chỉ khi vượt số lượng) - bench2 41→48, GrlL 13→20.
+
+## Lần 9 - huấn luyện lại CNN với video mới (không dùng)
+
+22 video ngẫu nhiên mới (`train3/`, không trùng bench), tự gán nhãn ô từ thế tracker đã xác nhận, kèm "mẫu khó" (lệch ≤ 2 ô so
+với thế đã xác nhận bằng ≥ 6 nước); bỏ 4 video nhãn kém → 104 080 crop mới (`dataset_new/`). Train 12 epoch trên cũ + mới
+(`models_new/`), đo lại toàn bộ bench/bench2 vào `eval1/`, `eval2/`.
+
+| Trên 29 video mô hình cũ ra nước | Mô hình cũ | Mô hình mới |
+|---|---|---|
+| Mất dấu | 48 | 63 |
+| Số nước | 2679 | 2585 |
+
+Tệ đi rõ: lwgz 6→20 mất dấu, o9mf 2→7; mô hình mới còn thấy bàn cờ ở video không phải ván đấu (sRvv, 7eK5).
+Tốt lên: n6Ai 3→0, t6XU 1→0. Giữ mô hình cũ. Nghi nhãn tự động (nhất là mẫu khó) có sai, và dữ liệu mới ngang dữ liệu cũ nên kéo lệch.
+
+## Lần 10 - kiểm các luật tracker trên 22 video mới (train3) + sửa nước bằng tay (bản 1.1.0)
+
+Các luật "nhầm quân", "đổi lượt" được chỉnh trên bench/bench2; đo lại trên 22 video chưa dùng (`train3/`, 12 video ra nước):
+
+| Tracker | Mất dấu |
+|---|---|
+| trước "nhầm quân" | 57 |
+| + "nhầm quân" | 51 (Iuqj 2→0, kuI4 45→41) |
+| + "đổi lượt" (hiện tại) | 51 (không kích hoạt ở bộ này) |
+
+Không video nào tệ đi; các nước "nhầm quân" của Iuqj (tốt đen c2 bị đọc thành sĩ suốt đoạn) đối chiếu ảnh ground truth đều đúng.
+
+App thêm sửa nước bằng tay trong biên bản: chọn nước → "Sửa nước này" → chạm quân, chạm ô đích (chấm xanh = ô hợp lệ), hoặc
+"Xoá nước này". Các nước sau được áp lại trên thế mới; nước không còn hợp lệ hoặc lần nhận lại thế cờ thì từ đó giữ kết quả
+nhận diện (hiện "↻"). Logic trong core (`Correction.kt`, 4 test); đã thử sửa và xoá trên LDPlayer (r5I7).

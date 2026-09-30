@@ -138,6 +138,7 @@ def main():
     ap.add_argument("--model", help="thư mục model CNN (models/); bỏ trống = kNN template từ frame mẫu")
     ap.add_argument("--dump-states", action="store_true", help="ghi out/<tag>.states.jsonl (t, state) làm dữ liệu test cho bản port Kotlin")
     ap.add_argument("--export-every", type=float, default=3.0, help="giây tối thiểu giữa 2 lần xuất cùng một state")
+    ap.add_argument("--export-hard", action="store_true", help="also export frames up to 2 cells off a well-confirmed state")
     a = ap.parse_args()
 
     c = grid.load_calib(a.calib)
@@ -228,8 +229,14 @@ def main():
                 cv2.imshow(tag, cv2.resize(img, None, fx=0.6, fy=0.6))
                 if cv2.waitKey(1) & 0xFF == ord("q"):
                     break
-            if a.export and tracker.committed is not None and tracker.since_resync >= 3                 and board.UNKNOWN not in sum(state, ()) and board.matches(tracker.committed, state)                 and (tracker.committed != last_export[0] or t - last_export[1] >= a.export_every):
-                n_export += export_cells(a.export, tag, t, canon, tracker.committed, rab, clf.offset)
+            # Labels: frames read exactly as a confirmed position, plus hard ones a few cells off a well-confirmed position
+            easy = tracker.since_resync >= 3 and board.UNKNOWN not in sum(state, ()) and board.matches(tracker.committed, state)                 if tracker.committed is not None else False
+            hard = a.export_hard and tracker.committed is not None and tracker.since_resync >= ANCHOR_PLIES and n_unknown <= 2                 and len(board.diff_cells(tracker.committed, state)) <= 2
+            if a.export and (easy or hard) and (tracker.committed != last_export[0] or t - last_export[1] >= a.export_every):
+                # Unclear cells of a hard frame may be hidden by a hand: not exported
+                keep = None if easy else {(f, r) if rab else (board.FILES - 1 - f, board.RANKS - 1 - r)
+                                          for r in range(board.RANKS) for f in range(board.FILES) if state[r][f] != board.UNKNOWN}
+                n_export += export_cells(a.export, tag, t, canon, tracker.committed, rab, clf.offset, only=keep)
                 last_export = (tracker.committed, t)
             if a.export and tracker.committed is not None and t - last_unknown >= 1.0:
                 cview = conf if rab else conf[::-1, ::-1]

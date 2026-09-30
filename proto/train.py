@@ -138,14 +138,14 @@ def train(items_train, items_val, epochs, out_path, bs=128, lr=2e-3):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="dataset_auto")
+    ap.add_argument("--data", default="dataset_auto", help="dataset folders, comma separated")
     ap.add_argument("--out", default="models")
     ap.add_argument("--epochs", type=int, default=12)
     ap.add_argument("--holdout", default="3,sample-thang-cotay-2", help="video giữ lại để đo (rỗng = train tất cả)")
     ap.add_argument("--final", action="store_true", help="train trên toàn bộ data sau khi đo")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    items = load_index(a.data)
+    items = [it for root in a.data.split(",") for it in load_index(root)]
     tags = sorted({t for _, _, t in items})
     print(f"{len(items)} crop, video: {tags}")
     hold = set(x for x in a.holdout.split(",") if x)

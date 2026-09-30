@@ -119,7 +119,7 @@ class MoveTracker:
                 self.window.extend([stable] * self.window.maxlen)
         stable = vote(self.window, self.min_agree)
         if stable is None or stable == self.last_stable:
-            if stable is not None and self.unexplained_since is not None and t - self.unexplained_since >= self.resync_after                     and not board.matches(self.committed, mask_over_limit(stable, self.committed)) and not self._only_vanished(stable)                     and not self._occupancy_fallback(t, stable):
+            if stable is not None and self.unexplained_since is not None and t - self.unexplained_since >= self.resync_after                     and not board.matches(self.committed, mask_over_limit(stable, self.committed)) and not self._only_vanished(stable)                     and not self._other_side(t, stable) and not self._occupancy_fallback(t, stable):
                 self._resync(t, stable, "quá lâu không giải thích được")
             return
         self.last_stable = stable
@@ -182,8 +182,23 @@ class MoveTracker:
         if n_now >= n_com:      # thiếu quân = có thể đang che, chỉ resync theo thời gian
             self.unexplained += 1
         if self.unexplained >= self.resync_after_states or t - self.unexplained_since >= self.resync_after:
-            if not self._occupancy_fallback(t, stable):
+            if not self._other_side(t, stable) and not self._occupancy_fallback(t, stable):
                 self._resync(t, stable, f"{self.unexplained} state, {t - self.unexplained_since:.1f}s")
+
+    def _other_side(self, t, obs):
+        # Turn went wrong (a missed or spurious move): before resyncing, explain obs by 1-2 plies starting with the other side
+        if not self.side:
+            return False
+        filled = cap_counts(board.fill_unknown(obs, self.committed), self.committed)
+        if any(st == filled for st, _, _ in self.history):
+            return False        # an earlier position: the resync records it as a takeback
+        other = board.BLACK if self.side == board.RED else board.RED
+        for ply in (1, 2):
+            seq = board.find_sequence(self.committed, obs, other, max_ply=ply)
+            if seq:
+                self._commit_seq(t, self.committed, seq, "đổi lượt")
+                return True
+        return False
 
     def _over_limit(self, t, obs):
         # Identity misreads pushing a piece type over its count: explain obs with those cells kept as committed

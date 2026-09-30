@@ -1,5 +1,6 @@
 # Pick a random benchmark set of YouTube xiangqi videos, disjoint from the CNN training videos, and download them
 import argparse, glob, json, os, random, re, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 import yt_dlp
 
 QUERIES = [
@@ -47,6 +48,7 @@ def main():
     ap.add_argument("--min-sec", type=int, default=60)
     ap.add_argument("--max-sec", type=int, default=900)
     ap.add_argument("--out", default="bench")
+    ap.add_argument("--jobs", type=int, default=4, help="parallel downloads")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     skip = training_ids()
@@ -55,14 +57,21 @@ def main():
     picked = random.Random(a.seed).sample(cands, min(a.n, len(cands)))
     vdir = os.path.join("sample", os.path.basename(a.out))
     os.makedirs(vdir, exist_ok=True)
-    for c in picked:
+    def download(c):
         path = os.path.join(vdir, c["id"] + ".mp4")
-        if not os.path.exists(path):
-            # Same stream choice as the app: shorter side <= 480, H.264
+        # Same stream choice as the app: shorter side <= 480, H.264; the android client when web is refused (403)
+        for client in ("web", "android"):
+            if os.path.exists(path):
+                break
             subprocess.run([sys.executable, "-m", "yt_dlp", "-q", "--no-warnings", "-f", "bv*[ext=mp4][vcodec^=avc1]",
-                            "-S", "res:480", "-o", path, f"https://www.youtube.com/watch?v={c['id']}"])
+                            "-S", "res:480", "--extractor-args", f"youtube:player_client={client}",
+                            "-o", path, f"https://www.youtube.com/watch?v={c['id']}"])
         c["video"] = path.replace(os.sep, "/")
-        print(f"  {c['id']} {c['sec']:4d}s  {c['title']}")
+        print(f"  {c['id']} {c['sec']:4d}s {'ok' if os.path.exists(path) else 'FAILED'}  {c['title']}", flush=True)
+
+    with ThreadPoolExecutor(a.jobs) as ex:
+        list(ex.map(download, picked))
+    picked = [c for c in picked if os.path.exists(c["video"])]
     json.dump(dict(seed=a.seed, queries=QUERIES + a.extra, videos=picked), open(os.path.join(a.out, "videos.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
 

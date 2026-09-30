@@ -36,6 +36,7 @@ import cotuong.core.Board
 import cotuong.core.Grid
 import cotuong.core.Homography
 import cotuong.core.MoveTracker
+import cotuong.core.correctTimeline
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +74,7 @@ data class UiState(
     val exporting: Boolean = false,
     val exportMsg: String = "",
     val detecting: Boolean = false,
+    val runId: Int = 0,                    // bumped per recognition run; the replay keeps its step across corrections
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -184,7 +186,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     onProgress = { p -> _s.update { copy(progress = p) } },
                     isCancelled = { job?.isActive != true })
                 // Show the grid the run actually used (it may have been corrected by one cell)
-                _s.update { copy(running = false, corners = pipeline.usedCorners ?: corners, moves = tracker.moves.toList(), timeline = tracker.timeline.toList(), resyncs = tracker.events.size, status = "Xong: ${tracker.moves.size} nước, ${tracker.events.size} resync") }
+                _s.update { copy(running = false, corners = pipeline.usedCorners ?: corners, moves = tracker.moves.toList(), timeline = tracker.timeline.toList(), resyncs = tracker.events.size, runId = runId + 1, status = "Xong: ${tracker.moves.size} nước, ${tracker.events.size} resync") }
             } catch (e: Exception) {
                 _s.update { copy(running = false, status = "Lỗi: ${e.message}") }
             }
@@ -192,6 +194,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun stop() { job?.cancel(); _s.update { copy(running = false) } }
+
+    // Hand correction of one move (null = delete it); later moves are replayed on the corrected position
+    fun correct(step: Int, move: Board.Move?) = _s.update {
+        if (step !in 1..timeline.lastIndex || timeline[step].move < 0) return@update this
+        val (tl, mv) = correctTimeline(timeline, moves, step, move)
+        copy(timeline = tl, moves = mv, exportMsg = "", status = if (move == null) "Đã xoá một nước" else "Đã sửa một nước")
+    }
 
     fun exportVideo(speed: Float) {
         val st = _s.value
@@ -257,7 +266,7 @@ fun App(vm: MainViewModel = viewModel()) {
             LinearProgressIndicator(progress = { (p.t / maxOf(1.0, p.duration)).toFloat() }, Modifier.fillMaxWidth())
             Text("${"%.0f".format(p.t)}/${"%.0f".format(p.duration)}s · ${p.moves} nước · ${p.resyncs} resync · tốc độ ${"%.1f".format(p.speed)}× thời gian thật")
         }
-        if (!st.running) ReplayPanel(st.timeline, st.moves, st.exporting, st.exportMsg, vm::exportVideo)
+        if (!st.running) ReplayPanel(st.timeline, st.moves, st.runId, st.exporting, st.exportMsg, vm::exportVideo, vm::correct)
     }
 }
 

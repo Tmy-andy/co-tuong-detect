@@ -9,6 +9,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,12 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import cotuong.core.Board
 import cotuong.core.MoveTracker
 import cotuong.core.Notation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlin.math.roundToInt
 
 private const val RED_GLYPHS = "KAEHRCP帥仕相傌俥炮兵"
 private const val BLACK_GLYPHS = "kaehrcp將士象馬車砲卒"
@@ -87,12 +90,16 @@ class BoardRenderer {
     private val redInk = 0xFFC62828.toInt()
     private val blackInk = 0xFF212121.toInt()
     private val highlight = 0xFF1E88E5.toInt()
+    private val pick = 0xFF2E7D32.toInt()
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
 
-    // Height is width * 1.1 (9x10 grid with one-cell margins)
-    fun draw(c: NativeCanvas, width: Float, state: String, move: Board.Move?, before: String?, progress: Float) {
+    // Height is width * 1.1 (9x10 grid with one-cell margins); picked/targets mark a piece being moved by hand and its legal squares
+    fun draw(
+        c: NativeCanvas, width: Float, state: String, move: Board.Move?, before: String?, progress: Float,
+        picked: Pair<Int, Int>? = null, targets: List<Pair<Int, Int>> = emptyList(),
+    ) {
         val cell = width / 10f
         fun x(f: Int) = cell * (f + 1)
         fun y(r: Int) = cell * (r + 1)
@@ -138,6 +145,12 @@ class BoardRenderer {
             stroke.color = highlight; stroke.strokeWidth = cell * 0.05f
             c.drawCircle(px, py, cell * 0.47f, stroke)
         }
+        if (picked != null) {
+            stroke.color = pick; stroke.strokeWidth = cell * 0.07f
+            c.drawCircle(x(picked.first), y(picked.second), cell * 0.47f, stroke)
+        }
+        fill.color = pick; fill.alpha = 0xC0
+        for ((f, r) in targets) c.drawCircle(x(f), y(r), cell * 0.14f, fill)
     }
 
     private fun piece(c: NativeCanvas, code: Char, cx: Float, cy: Float, cell: Float, alpha: Float) {
@@ -162,25 +175,29 @@ class BoardRenderer {
     }
 }
 
-// Replay of recognized moves: animated board, transport controls, clickable WXF move list, MP4 download
+// Replay of recognized moves: animated board, transport controls, clickable WXF move list, hand corrections, MP4 download
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReplayPanel(
-    timeline: List<MoveTracker.Snapshot>, moves: List<MoveTracker.MoveRecord>,
-    exporting: Boolean, exportMsg: String, onExport: (Float) -> Unit,
+    timeline: List<MoveTracker.Snapshot>, moves: List<MoveTracker.MoveRecord>, runId: Int,
+    exporting: Boolean, exportMsg: String, onExport: (Float) -> Unit, onCorrect: (Int, Board.Move?) -> Unit,
 ) {
     if (timeline.isEmpty()) return
-    val labels = remember(timeline) { replayLabels(timeline, moves) }
+    val labels = remember(timeline, moves) { replayLabels(timeline, moves) }
     val renderer = remember { BoardRenderer() }
-    var step by remember(timeline) { mutableIntStateOf(timeline.lastIndex) }
-    var playing by remember(timeline) { mutableStateOf(false) }
+    // Keyed by run, not by timeline, so a correction keeps the viewer on the corrected step
+    var step by remember(runId) { mutableIntStateOf(timeline.lastIndex) }
+    if (step > timeline.lastIndex) step = timeline.lastIndex
+    var playing by remember(runId) { mutableStateOf(false) }
+    var editing by remember(runId) { mutableStateOf(false) }
+    var picked by remember(runId, step, editing) { mutableStateOf<Pair<Int, Int>?>(null) }
     var speedIdx by remember { mutableIntStateOf(SPEEDS.indexOf(1f)) }
     val speed = SPEEDS[speedIdx]
     val snap = timeline[step]
     val prev = timeline.getOrNull(step - 1)
     val rec = moves.getOrNull(snap.move)
     // fresh animation per step, starting at 0 in the very first frame; only a single step forward slides
-    var lastStep by remember(timeline) { mutableIntStateOf(step) }
+    var lastStep by remember(runId) { mutableIntStateOf(step) }
     val anim = remember(timeline, step) { Animatable(if (step == lastStep + 1) 0f else 1f) }
     LaunchedEffect(timeline, step) {
         lastStep = step
@@ -194,20 +211,51 @@ fun ReplayPanel(
     }
 
     Text("Tái hiện bàn cờ", style = MaterialTheme.typography.titleMedium)
-    val caption = if (rec != null) "Nước ${snap.move + 1}/${moves.size} · ${if (rec.side == Board.RED) "Đỏ" else "Đen"}: ${labels[step].full}" else labels[step].full
+    val moveNo = timeline.subList(0, step + 1).count { it.move >= 0 }
+    val caption = if (rec != null) "Nước $moveNo/${timeline.count { it.move >= 0 }} · ${if (rec.side == Board.RED) "Đỏ" else "Đen"}: ${labels[step].full}" else labels[step].full
     Text(caption)
     val progress = anim.value
-    Canvas(Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(10f / 11f)) {
-        drawIntoCanvas { renderer.draw(it.nativeCanvas, size.width, snap.state, rec?.move, prev?.state, progress) }
+    // Editing shows the position before the move; the new move is picked as piece then legal square
+    val base = if (editing && prev != null) prev.state else null
+    val targets = remember(base, picked) {
+        val p = picked
+        if (base == null || p == null) emptyList()
+        else Board.legalMoves(base, Board.sideOf(Board.at(base, p.first, p.second))).filter { it.f1 == p.first && it.r1 == p.second }.map { it.f2 to it.r2 }
+    }
+    Canvas(Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(10f / 11f).pointerInput(base, targets) {
+        if (base == null) return@pointerInput
+        detectTapGestures { o ->
+            val cell = size.width / 10f
+            val f = (o.x / cell - 1f).roundToInt(); val r = (o.y / cell - 1f).roundToInt()
+            if (f !in 0 until Board.FILES || r !in 0 until Board.RANKS) return@detectTapGestures
+            val p = picked
+            if (p != null && (f to r) in targets) {
+                onCorrect(step, Board.Move(p.first, p.second, f, r)); editing = false
+            } else picked = if (Board.isPiece(Board.at(base, f, r))) f to r else null
+        }
+    }) {
+        drawIntoCanvas {
+            if (base != null) renderer.draw(it.nativeCanvas, size.width, base, null, null, 1f, picked, targets)
+            else renderer.draw(it.nativeCanvas, size.width, snap.state, rec?.move, prev?.state, progress)
+        }
+    }
+    if (editing) {
+        Text("Chạm quân cần đi rồi chạm ô đích (chấm xanh) để thay nước này.", style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { onCorrect(step, null); editing = false; if (step > 0) step-- }) { Text("Xoá nước này") }
+            TextButton(onClick = { editing = false }) { Text("Huỷ") }
+        }
+    } else if (rec != null && step > 0) {
+        OutlinedButton(onClick = { playing = false; editing = true }) { Text("Sửa nước này") }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = { playing = false; step = 0 }, contentPadding = PaddingValues(8.dp)) { Text("⏮") }
-        OutlinedButton(onClick = { playing = false; if (step > 0) step-- }, contentPadding = PaddingValues(8.dp)) { Text("◀") }
-        Button(onClick = { if (!playing && step == timeline.lastIndex) step = 0; playing = !playing }) { Text(if (playing) "Dừng" else "Phát") }
-        OutlinedButton(onClick = { playing = false; if (step < timeline.lastIndex) step++ }, contentPadding = PaddingValues(8.dp)) { Text("▶") }
-        OutlinedButton(onClick = { playing = false; step = timeline.lastIndex }, contentPadding = PaddingValues(8.dp)) { Text("⏭") }
+        OutlinedButton(onClick = { playing = false; editing = false; step = 0 }, contentPadding = PaddingValues(8.dp)) { Text("⏮") }
+        OutlinedButton(onClick = { playing = false; editing = false; if (step > 0) step-- }, contentPadding = PaddingValues(8.dp)) { Text("◀") }
+        Button(onClick = { editing = false; if (!playing && step == timeline.lastIndex) step = 0; playing = !playing }) { Text(if (playing) "Dừng" else "Phát") }
+        OutlinedButton(onClick = { playing = false; editing = false; if (step < timeline.lastIndex) step++ }, contentPadding = PaddingValues(8.dp)) { Text("▶") }
+        OutlinedButton(onClick = { playing = false; editing = false; step = timeline.lastIndex }, contentPadding = PaddingValues(8.dp)) { Text("⏭") }
     }
-    if (timeline.size > 1) Slider(value = step.toFloat(), onValueChange = { playing = false; step = it.toInt() },
+    if (timeline.size > 1) Slider(value = step.toFloat(), onValueChange = { playing = false; editing = false; step = it.toInt() },
         valueRange = 0f..timeline.lastIndex.toFloat(), steps = maxOf(0, timeline.size - 2), modifier = Modifier.widthIn(max = 420.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Tốc độ")
@@ -223,7 +271,7 @@ fun ReplayPanel(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         labels.forEachIndexed { i, l ->
             val color = if (i == step) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
-            Surface(color = color, shape = MaterialTheme.shapes.small, modifier = Modifier.clickable { playing = false; step = i }) {
+            Surface(color = color, shape = MaterialTheme.shapes.small, modifier = Modifier.clickable { playing = false; editing = false; step = i }) {
                 Text(l.short, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.bodyMedium)
             }
         }

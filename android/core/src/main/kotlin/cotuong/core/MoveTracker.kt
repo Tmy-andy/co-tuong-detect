@@ -88,7 +88,7 @@ class MoveTracker(
             val since = unexplainedSince
             val com = committed
             if (stable != null && since != null && com != null && t - since >= resyncAfterSec &&
-                !Board.matches(com, maskOverLimit(stable, com)) && !onlyVanished(stable) && !occupancyFallback(t, stable)
+                !Board.matches(com, maskOverLimit(stable, com)) && !onlyVanished(stable) && !otherSide(t, stable) && !occupancyFallback(t, stable)
             ) resync(t, stable, "quá lâu không giải thích được")
             return
         }
@@ -144,8 +144,22 @@ class MoveTracker(
         }
         if (nNow >= nCom) unexplained++
         val since = unexplainedSince!!
-        if ((unexplained >= resyncAfterStates || t - since >= resyncAfterSec) && !occupancyFallback(t, stable))
+        if ((unexplained >= resyncAfterStates || t - since >= resyncAfterSec) && !otherSide(t, stable) && !occupancyFallback(t, stable))
             resync(t, stable, String.format("%d state, %.1fs", unexplained, t - since))
+    }
+
+    // Turn went wrong (a missed or spurious move): before resyncing, explain obs by 1-2 plies starting with the other side
+    private fun otherSide(t: Double, obs: String): Boolean {
+        val com = committed ?: return false
+        val s = side ?: return false
+        val filled = capCounts(Board.fillUnknown(obs, com), com)
+        if (history.any { it.state == filled }) return false     // an earlier position: the resync records it as a takeback
+        val other = if (s == Board.RED) Board.BLACK else Board.RED
+        for (ply in 1..2) {
+            val seq = Board.findSequence(com, obs, other, ply)
+            if (!seq.isNullOrEmpty()) { commitSeq(t, com, seq, "đổi lượt"); return true }
+        }
+        return false
     }
 
     // Identity misreads pushing a piece type over its count: explain obs with those cells kept as committed

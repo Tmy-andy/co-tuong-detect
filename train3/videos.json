@@ -1,0 +1,174 @@
+{
+ "seed": 3031,
+ "queries": [
+  "cờ tướng hay",
+  "cờ tướng khai cuộc",
+  "cờ tướng tàn cuộc",
+  "cờ tướng bàn cờ thật",
+  "cờ tướng online",
+  "cờ tướng shorts",
+  "象棋 实战",
+  "象棋 布局",
+  "象棋 残局 实战",
+  "天天象棋 对局",
+  "xiangqi game",
+  "chinese chess game",
+  "象棋 讲解",
+  "象棋 解说 对局",
+  "cờ tướng bình luận",
+  "cờ tướng giải đấu",
+  "中国象棋 比赛",
+  "xiangqi tournament",
+  "天天象棋 残局",
+  "cờ tướng thí quân"
+ ],
+ "videos": [
+  {
+   "id": "p-zdfryyAsA",
+   "sec": 425,
+   "title": "唐丹vs越南女子象棋冠军 两次送车一锤定音 2025世锦赛 #中国象棋 #象棋 #世锦赛 #美女 #逆天操作",
+   "query": "中国象棋 比赛",
+   "video": "sample/train3/p-zdfryyAsA.mp4"
+  },
+  {
+   "id": "ZEM3tCXTF-w",
+   "sec": 122,
+   "title": "The world's oldest game? Xiangqi (象棋) in old Beijing",
+   "query": "xiangqi game",
+   "video": "sample/train3/ZEM3tCXTF-w.mp4"
+  },
+  {
+   "id": "XVUOmyNHlRg",
+   "sec": 167,
+   "title": "中国象棋： 实战实用残局，车马冷着，进洞出洞拔簧马，赵鑫鑫VS王禹博",
+   "query": "象棋 残局 实战",
+   "video": "sample/train3/XVUOmyNHlRg.mp4"
+  },
+  {
+   "id": "HuNSdYfJvSc",
+   "sec": 70,
+   "title": "天天象棋 | 残局挑战 | 第193期 | 9月7日2020年",
+   "query": "天天象棋 残局",
+   "video": "sample/train3/HuNSdYfJvSc.mp4"
+  },
+  {
+   "id": "KqCiZH2TljY",
+   "sec": 165,
+   "title": "THAILAND vs INDONESIA // WORLD XIANGQI CHAMPIONSHIP 2022 MEN'S INDIVIDUAL ROUND ",
+   "query": "xiangqi tournament",
+   "video": "sample/train3/KqCiZH2TljY.mp4"
+  },
+  {
+   "id": "yZaxsHf2iaM",
+   "sec": 858,
+   "title": "Legendary 1974 Xiangqi Match Xu vs Yang | Chinese Chess Game Commentary",
+   "query": "xiangqi game",
+   "video": "sample/train3/yZaxsHf2iaM.mp4"
+  },
+  {
+   "id": "akmSwpyBkk4",
+   "sec": 190,
+   "title": "特别接近于实战的残局，炮碾丹砂象棋基础杀法你一定要掌握牢。",
+   "query": "象棋 残局 实战",
+   "video": "sample/train3/akmSwpyBkk4.mp4"
+  },
+  {
+   "id": "P_-PXzTC_FM",
+   "sec": 585,
+   "title": "[2013 World Xiangqi Championship] Match 4 - China vs Indonesia 🇨🇳🇮🇩",
+   "query": "xiangqi tournament",
+   "video": "sample/train3/P_-PXzTC_FM.mp4"
+  },
+  {
+   "id": "IuqjBpfW8Cg",
+   "sec": 535,
+   "title": "李来群对柳大华的实战残局，这残局功底真绝，步步精准",
+   "query": "象棋 残局 实战",
+   "video": "sample/train3/IuqjBpfW8Cg.mp4"
+  },
+  {
+   "id": "_HJTbWh-HZ8",
+   "sec": 742,
+   "title": "2025五羊杯决赛 吕钦大战曹岩磊 惊心动魄的弃子局",
+   "query": "中国象棋 比赛",
+   "video": "sample/train3/_HJTbWh-HZ8.mp4"
+  },
+  {
+   "id": "dyGLV_PT_1E",
+   "sec": 121,
+   "title": "中国象棋： 象棋残局，实战残局",
+   "query": "象棋 残局 实战",
+   "video": "sample/train3/dyGLV_PT_1E.mp4"
+  },
+  {
+   "id": "CsvA2Z-UY1I",
+   "sec": 195,
+   "title": "大炮摆在这 红方却不敢随便打 啥情况？ #象棋 #象棋残局 #婉兮象棋 #运动大师班",
+   "query": "象棋 实战",
+   "video": "sample/train3/CsvA2Z-UY1I.mp4"
+  },
+  {
+   "id": "vGyQSUSPueQ",
+   "sec": 367,
+   "title": "【中国象棋】孟繁睿vs茹一淳，棋盘古镇杯总决赛，冠军争霸战！【四郎讲棋】",
+   "query": "中国象棋 比赛",
+   "video": "sample/train3/vGyQSUSPueQ.mp4"
+  },
+  {
+   "id": "kuI4QD8HxpY",
+   "sec": 872,
+   "title": "AI象棋高端局 党晓阳开局弃子憋大招 生死交错命悬一线【四郎讲棋】",
+   "query": "象棋 解说 对局",
+   "video": "sample/train3/kuI4QD8HxpY.mp4"
+  },
+  {
+   "id": "lGI-DTICFA4",
+   "sec": 163,
+   "title": "天天象棋闯关437关，实用残局，锻炼看杀能力",
+   "query": "天天象棋 残局",
+   "video": "sample/train3/lGI-DTICFA4.mp4"
+  },
+  {
+   "id": "vqrpm0n_TMI",
+   "sec": 150,
+   "title": "中国象棋： 象棋，鸳鸯炮全套讲解，杀招精髓，一学就会",
+   "query": "象棋 讲解",
+   "video": "sample/train3/vqrpm0n_TMI.mp4"
+  },
+  {
+   "id": "uwv_RhS0VAY",
+   "sec": 168,
+   "title": "【象棋】残局三十秒，实战没烦恼   挑战#10",
+   "query": "象棋 残局 实战",
+   "video": "sample/train3/uwv_RhS0VAY.mp4"
+  },
+  {
+   "id": "L_JggcSn3L0",
+   "sec": 80,
+   "title": "Chinese man loses in chess then analyses game for 4 hours in rain",
+   "query": "xiangqi game",
+   "video": "sample/train3/L_JggcSn3L0.mp4"
+  },
+  {
+   "id": "kVEAfbecmo0",
+   "sec": 117,
+   "title": "How to Play Chinese Checkers",
+   "query": "chinese chess game",
+   "video": "sample/train3/kVEAfbecmo0.mp4"
+  },
+  {
+   "id": "7c0CdZ0wYdw",
+   "sec": 64,
+   "title": "The 2025 National Teams Xiangqi Championship",
+   "query": "xiangqi tournament",
+   "video": "sample/train3/7c0CdZ0wYdw.mp4"
+  },
+  {
+   "id": "gujRfhRO2x8",
+   "sec": 197,
+   "title": "天天象棋 残局挑战 181期",
+   "query": "天天象棋 残局",
+   "video": "sample/train3/gujRfhRO2x8.mp4"
+  }
+ ]
+}

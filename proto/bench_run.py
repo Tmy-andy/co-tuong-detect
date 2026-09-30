@@ -2,6 +2,7 @@
 import json, os, shutil, subprocess, sys, time
 
 PY = sys.executable
+# EXPORT=<dir> also writes labelled cell crops (training data) for every video; MODEL=<dir> picks the CNN
 B = os.environ.get("BENCH", "bench")    # benchmark folder: videos.json, calib/, out/
 
 
@@ -20,7 +21,8 @@ def main():
             if not os.path.exists(cal):
                 print(f"{tag}: calibration failed ({(r.stdout + r.stderr).strip().splitlines()[-1:]})", flush=True)
                 continue
-        r = subprocess.run([PY, "proto/run.py", cal, "--model", "models", "--start", "0", "--dump-states"], capture_output=True, text=True)
+        extra = ["--export", os.environ["EXPORT"], "--export-hard"] if os.environ.get("EXPORT") else []
+        r = subprocess.run([PY, "proto/run.py", cal, "--model", os.environ.get("MODEL", "models"), "--start", "0", "--dump-states"] + extra, capture_output=True, text=True)
         with open(f"{B}/out/{tag}.log", "w", encoding="utf-8") as fh:
             fh.write(r.stdout + r.stderr)
         for ext in ("moves.json", "states.jsonl"):

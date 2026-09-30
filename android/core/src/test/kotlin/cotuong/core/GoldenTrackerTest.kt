@@ -35,6 +35,7 @@ class GoldenTrackerTest {
     @Test fun thangCotay2() = replay("sample-thang-cotay-2")
     @Test fun benchYBta() = replay("bench-YBtaTnvGxug")
     @Test fun bench8OSp() = replay("bench-8OSpD1Lo-P8")
+    @Test fun benchN6k0() = replay("bench-n6kOGwMqptY")
 
     @Test fun initialLegalMoves() {
         assertEquals(44, Board.legalMoves(Board.INITIAL, Board.RED).size)
