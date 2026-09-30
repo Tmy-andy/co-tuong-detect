@@ -274,3 +274,17 @@ Không video nào tệ đi; các nước "nhầm quân" của Iuqj (tốt đen c
 App thêm sửa nước bằng tay trong biên bản: chọn nước → "Sửa nước này" → chạm quân, chạm ô đích (chấm xanh = ô hợp lệ), hoặc
 "Xoá nước này". Các nước sau được áp lại trên thế mới; nước không còn hợp lệ hoặc lần nhận lại thế cờ thì từ đó giữ kết quả
 nhận diện (hiện "↻"). Logic trong core (`Correction.kt`, 4 test); đã thử sửa và xoá trên LDPlayer (r5I7).
+
+## Lần 11 - thử chọn nước theo điểm lệch (không dùng)
+
+Ý tưởng: khi thế quan sát không khớp đúng, xét mọi chuỗi 0–2 nước hợp lệ, chấm điểm lệch (sai có/không có quân 3, sai loại quân 1,
+ô bị nước đi đụng tới phải khớp đúng), nhận phương án thấp nhất nếu ≤ 2 và duy nhất. Mục tiêu: quân đứng yên bị đọc sai kéo dài
+không còn chặn các nước khác. Đo trên bench + bench2 + train3 (mốc 99 mất dấu):
+
+| Biến thể | Mất dấu |
+|---|---|
+| ô đích được lệch loại quân | 105 (nhận nhầm "ăn quân" khi quân vừa nhấc lên) |
+| ô nước đi đụng tới phải khớp đúng | 101 (GrlL 13→12, R-3y 11→10; 7cX3, p-zd 0→1: nuốt mất lần quay lại thế cũ) |
+| + nhường thế cũ trong lịch sử | 101 |
+
+Không vượt mốc nên gỡ. Các luật vá hiện có ("nhầm quân", "bỏ ô lạ", "đổi lượt", đoán theo vị trí quân) đã phủ gần hết phần lợi.

@@ -27,6 +27,9 @@ object ReplayExport {
     private const val H = 880
     private const val FPS = 30
 
+    // Content Uri of the last saved video (Android 10+), for opening it in a player
+    var lastUri: android.net.Uri? = null; private set
+
     fun run(context: Context, timeline: List<MoveTracker.Snapshot>, moves: List<MoveTracker.MoveRecord>, speed: Float, onProgress: (Float) -> Unit): String {
         val labels = replayLabels(timeline, moves)
         val plan = ArrayList<Pair<Int, Float>>()
@@ -42,8 +45,8 @@ object ReplayExport {
         repeat(2 * FPS) { plan += timeline.lastIndex to 1f }
 
         val tmp = File(context.cacheDir, "replay_export.mp4")
-        val renderer = BoardRenderer()
-        val bar = android.graphics.Paint().apply { color = 0xFF3E2723.toInt() }
+        val renderer = BoardRenderer(android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.wood_grain))
+        val bar = android.graphics.Paint().apply { color = 0xFF5B3A1A.toInt() }
         encode(tmp, plan.size, onProgress) { n, _, canvas ->
             val (i, p) = plan[n]
             val s = timeline[i]
@@ -155,8 +158,10 @@ object ReplayExport {
                 }
                 val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)!!
                 context.contentResolver.openOutputStream(uri)!!.use { os -> tmp.inputStream().use { it.copyTo(os) } }
+                lastUri = uri
                 return "Movies/CoTuong/$name"
             }
+            lastUri = null
             val f = File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES), name)
             tmp.copyTo(f, overwrite = true)
             return f.path

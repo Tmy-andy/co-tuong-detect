@@ -13,7 +13,7 @@ import kotlin.concurrent.thread
 
 // Calibrated video -> move list
 class Pipeline(private val context: Context) {
-    data class Progress(val t: Double, val duration: Double, val moves: Int, val resyncs: Int, val speed: Double, val log: String)
+    data class Progress(val t: Double, val duration: Double, val moves: Int, val resyncs: Int, val speed: Double, val log: String, val state: String? = null)
 
     private class Item(val t: Double, val frame: YuvFrame?)
 
@@ -94,7 +94,7 @@ class Pipeline(private val context: Context) {
                 if (item.t - lastReport >= 1.0) {
                     lastReport = item.t
                     val speed = item.t / ((System.nanoTime() - start) / 1e9)
-                    onProgress(Progress(item.t, dec.durationSec, tracker.moves.size, tracker.events.size, speed, logs.joinToString("\n")))
+                    onProgress(Progress(item.t, dec.durationSec, tracker.moves.size, tracker.events.size, speed, logs.joinToString("\n"), tracker.committed))
                 }
             }
         }

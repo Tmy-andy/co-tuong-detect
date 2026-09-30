@@ -1,63 +1,85 @@
 package cotuong.app
 
+import android.Manifest
 import android.app.Application
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cotuong.core.Board
-import cotuong.core.Grid
-import cotuong.core.Homography
 import cotuong.core.MoveTracker
+import cotuong.core.Transcript
 import cotuong.core.correctTimeline
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
-import kotlin.math.hypot
 
 class MainActivity : ComponentActivity() {
+    private val vm by lazy { ViewModelProvider(this)[MainViewModel::class.java] }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { App() } }
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
+        setContent { CoTuongTheme { App(vm) } }
+        if (savedInstanceState == null) shared(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        shared(intent)
+    }
+
+    // Text shared into the app: a game record opens its replay, a link goes to the link box
+    private fun shared(i: Intent?) {
+        if (i?.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.let { vm.receiveShared(it) }
     }
 }
 
-// Three steps: paste link -> calibrate grid -> run
+// Survives the activity (screen off, recreated window) so a running recognition keeps its result
+object AppStore {
+    val state = MutableStateFlow(UiState())
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    var job: Job? = null
+}
+
+enum class Screen { Home, Calibrate, Running, Replay }
+
+// Flow: home (link, file or saved game) -> calibrate grid -> running -> replay
 data class UiState(
+    val screen: Screen = Screen.Home,
+    val loading: Boolean = false,          // a link or file is being fetched
+    val calibOk: Boolean? = null,          // auto-detect result: true found, false failed, null not run
     val url: String = "",
     val status: String = "",
     val videoPath: String? = null,
@@ -71,61 +93,74 @@ data class UiState(
     val timeline: List<MoveTracker.Snapshot> = emptyList(),
     val resyncs: Int = 0,
     val selected: Int = 0,                 // corner targeted by the nudge buttons
-    val exporting: Boolean = false,
-    val exportMsg: String = "",
+    val export: ExportUi = ExportUi(),
     val detecting: Boolean = false,
     val runId: Int = 0,                    // bumped per recognition run; the replay keeps its step across corrections
+    val title: String = "",                // video title, used as the saved game name
+    val gameId: String? = null,            // saved game file of the current replay
+    val saved: List<GameStore.Saved> = emptyList(),
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
-    private val _s = MutableStateFlow(UiState())
+    private val _s = AppStore.state
     val s = _s.asStateFlow()
-    private var job: Job? = null
     private var source: FrameSource? = null
+
+    init { refreshSaved() }
+
+    private fun refreshSaved() = viewModelScope.launch(Dispatchers.IO) {
+        val list = GameStore.list(getApplication())
+        _s.update { copy(saved = list) }
+    }
 
     fun setUrl(u: String) = _s.update { copy(url = u) }
 
     fun fetch() = viewModelScope.launch(Dispatchers.IO) {
+        val raw = _s.value.url.trim()
+        if (raw.isBlank() || _s.value.loading) return@launch
         try {
-            _s.update { copy(status = "Đang tải…") }
-            val raw = _s.value.url.trim()
+            if (raw.contains(Transcript.TAG)) { importText(raw); return@launch }
+            _s.update { copy(loading = true, status = "Đang tải…") }
             // Debug input: "file:///path.mp4|x,y,x,y,x,y,x,y" opens a local file with preset corners
             if (raw.startsWith("file://") || raw.startsWith("/")) {
                 val parts = raw.split("|")
                 val path = parts[0].removePrefix("file://")
-                openVideo(path, File(path).name)
-                if (parts.size > 1) {
-                    val c = parts[1].split(",").map { it.trim().toDouble() }.toDoubleArray()
-                    if (c.size == 8) _s.update { copy(corners = c) }
-                }
+                val c = parts.getOrNull(1)?.split(",")?.map { it.trim().toDouble() }?.toDoubleArray()?.takeIf { it.size == 8 }
+                openVideo(path, File(path).name, c)
                 return@launch
             }
             val f = YouTube.fetch(getApplication(), raw) { msg -> _s.update { copy(status = msg) } }
-            openVideo(f.file.absolutePath, "${f.title} (${f.width}x${f.height})")
+            openVideo(f.file.absolutePath, f.title, null)
         } catch (e: Exception) {
             Log.e("cotuong", "fetch failed", e)
-            _s.update { copy(status = "Lỗi tải: ${e.message}") }
+            _s.update { copy(loading = false, status = "Lỗi tải: ${e.message}") }
         }
     }
 
     fun openLocal(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
         try {
+            _s.update { copy(loading = true, status = "Đang mở video…") }
             val out = File(getApplication<Application>().cacheDir, "local_${uri.hashCode()}.mp4")
             getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.copyTo(out.outputStream()) }
-            openVideo(out.absolutePath, out.name)
+            openVideo(out.absolutePath, "Video trong máy", null)
         } catch (e: Exception) {
-            _s.update { copy(status = "Lỗi mở file: ${e.message}") }
+            _s.update { copy(loading = false, status = "Lỗi mở file: ${e.message}") }
         }
     }
 
-    private fun openVideo(path: String, title: String) {
+    // Opens the calibration screen; without preset corners the board is detected right away
+    private fun openVideo(path: String, title: String, preset: DoubleArray?) {
         source?.close()
         val src = FrameSource(path); source = src
         val frame = src.frameAt(1.0) ?: src.frameAt(0.0)
         val w = frame?.width ?: 0; val h = frame?.height ?: 0
-        val c = doubleArrayOf(w * 0.1, h * 0.1, w * 0.9, h * 0.1, w * 0.9, h * 0.9, w * 0.1, h * 0.9)
-        _s.update { copy(status = title, videoPath = path, duration = src.durationSec, frameSec = 1.0, frame = frame, corners = c, moves = emptyList(), timeline = emptyList(), progress = null) }
+        val c = preset ?: doubleArrayOf(w * 0.1, h * 0.1, w * 0.9, h * 0.1, w * 0.9, h * 0.9, w * 0.1, h * 0.9)
+        _s.update { copy(screen = Screen.Calibrate, loading = false, status = "", url = "", title = title, videoPath = path, duration = src.durationSec, frameSec = 1.0,
+            frame = frame, corners = c, calibOk = null, moves = emptyList(), timeline = emptyList(), progress = null, gameId = null) }
+        if (preset == null) autoCorners()
     }
+
+    fun goHome() = _s.update { copy(screen = Screen.Home, frame = null, videoPath = null, timeline = emptyList(), moves = emptyList(), progress = null, status = "", export = ExportUi()) }
 
     // Latest seek request only; exact = false while dragging (nearest keyframe), true on release
     private val seekReq = MutableStateFlow<Pair<Double, Boolean>?>(null)
@@ -159,60 +194,113 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // Detect the board on the best of several early frames and show that frame with its corners
     fun autoCorners() = viewModelScope.launch(Dispatchers.Default) {
         val src = source ?: return@launch
-        _s.update { copy(status = "Đang dò bàn cờ…", detecting = true) }
+        _s.update { copy(detecting = true) }
         val r = try { AutoGrid.detectVideo({ src.frameAt(it, exact = false) }, src.durationSec) } catch (e: Throwable) { Log.e("cotuong", "autogrid", e); null }
         _s.update {
-            if (r == null) copy(status = "Không tự dò được bàn cờ, hãy kéo 4 góc", detecting = false)
-            else copy(status = "Đã dò bàn cờ ở frame ${"%.1f".format(r.sec)}s", frame = r.frame, frameSec = r.sec, corners = r.corners, detecting = false)
+            if (r == null) copy(calibOk = false, detecting = false)
+            else copy(calibOk = true, frame = r.frame, frameSec = r.sec, corners = r.corners, detecting = false)
         }
     }
 
     fun snap() = viewModelScope.launch(Dispatchers.Default) {
         val st = _s.value
         val fr = st.frame ?: return@launch; val c = st.corners ?: return@launch
-        _s.update { copy(status = "Snap…") }
         val r = Snap.refine(fr, c)
-        _s.update { copy(corners = r, status = "Snap xong") }
+        _s.update { copy(corners = r) }
     }
+    // Runs in the app-wide scope under a foreground service, so it goes on with the screen off or the app in the background
     fun run() {
         val st = _s.value
         val path = st.videoPath ?: return; val c = st.corners ?: return
-        job?.cancel()
-        job = viewModelScope.launch(Dispatchers.Default) {
-            _s.update { copy(running = true, moves = emptyList(), timeline = emptyList(), progress = null, exportMsg = "") }
+        val app = getApplication<Application>()
+        AppStore.job?.cancel()
+        RunService.start(app)
+        AppStore.job = AppStore.scope.launch {
+            _s.update { copy(screen = Screen.Running, running = true, moves = emptyList(), timeline = emptyList(), progress = null, export = ExportUi(), gameId = null) }
+            var lastNote = -1
             try {
-                val pipeline = Pipeline(getApplication())
+                val pipeline = Pipeline(app)
                 val tracker = pipeline.run(path, c, 4.0,
-                    onProgress = { p -> _s.update { copy(progress = p) } },
-                    isCancelled = { job?.isActive != true })
+                    onProgress = { p ->
+                        _s.update { copy(progress = p) }
+                        val pct = (p.t / maxOf(1.0, p.duration) * 100).toInt().coerceIn(0, 100)
+                        if (pct != lastNote) { lastNote = pct; RunService.progress(app, "$pct% · ${p.moves} nước", pct) }
+                    },
+                    isCancelled = { AppStore.job?.isActive != true })
+                val msg = "Xong: ${tracker.moves.size} nước, ${tracker.events.size} resync"
+                val id = System.currentTimeMillis().toString()
+                GameStore.save(app, id, st.title.ifBlank { "Ván $id" }, tracker.timeline, tracker.moves)
                 // Show the grid the run actually used (it may have been corrected by one cell)
-                _s.update { copy(running = false, corners = pipeline.usedCorners ?: corners, moves = tracker.moves.toList(), timeline = tracker.timeline.toList(), resyncs = tracker.events.size, runId = runId + 1, status = "Xong: ${tracker.moves.size} nước, ${tracker.events.size} resync") }
+                _s.update { copy(screen = if (tracker.timeline.isEmpty()) Screen.Calibrate else Screen.Replay, running = false, corners = pipeline.usedCorners ?: corners,
+                    moves = tracker.moves.toList(), timeline = tracker.timeline.toList(), resyncs = tracker.events.size, runId = runId + 1, gameId = id, status = msg,
+                    calibOk = if (tracker.timeline.isEmpty()) false else calibOk) }
+                RunService.finish(app, "${st.title}: ${tracker.moves.size} nước")
+                refreshSaved()
             } catch (e: Exception) {
-                _s.update { copy(running = false, status = "Lỗi: ${e.message}") }
+                _s.update { copy(screen = Screen.Calibrate, running = false, status = "Lỗi: ${e.message}") }
+                RunService.finish(app, "Lỗi: ${e.message}")
             }
         }
     }
 
-    fun stop() { job?.cancel(); _s.update { copy(running = false) } }
+    fun stop() {
+        AppStore.job?.cancel()
+        _s.update { copy(screen = Screen.Calibrate, running = false) }
+        getApplication<Application>().stopService(android.content.Intent(getApplication(), RunService::class.java))
+    }
+
+    // A shared game record: rebuild the replay without any video, and keep it with the saved games
+    fun importText(text: String) {
+        val game = Transcript.decode(text)
+        if (game == null) { _s.update { copy(status = "Không đọc được biên bản") }; return }
+        val id = System.currentTimeMillis().toString()
+        val title = GameStore.titleOf(text)
+        GameStore.save(getApplication(), id, title, game.first, game.second)
+        _s.update { copy(screen = Screen.Replay, loading = false, url = "", timeline = game.first, moves = game.second, runId = runId + 1, gameId = id, title = title,
+            frame = null, videoPath = null, progress = null, export = ExportUi(), status = "") }
+        refreshSaved()
+    }
+
+    fun receiveShared(text: String) {
+        if (text.contains(Transcript.TAG)) viewModelScope.launch(Dispatchers.IO) { importText(text) }
+        else { setUrl(text.trim()); fetch() }
+    }
+
+    fun openSaved(id: String) = viewModelScope.launch(Dispatchers.IO) {
+        val (title, game) = GameStore.load(getApplication(), id) ?: return@launch
+        _s.update { copy(screen = Screen.Replay, timeline = game.first, moves = game.second, runId = runId + 1, gameId = id, title = title,
+            frame = null, videoPath = null, progress = null, export = ExportUi(), status = "") }
+    }
+
+    fun deleteSaved(id: String) = viewModelScope.launch(Dispatchers.IO) {
+        GameStore.delete(getApplication(), id)
+        if (_s.value.gameId == id) _s.update { copy(gameId = null) }
+        refreshSaved()
+    }
+
+    fun shareText(): String = _s.value.let { GameStore.shareText(it.title.ifBlank { "Ván cờ" }, it.timeline, it.moves) }
+
+    fun shareSaved(id: String): String? = GameStore.load(getApplication(), id)?.let { (title, g) -> GameStore.shareText(title, g.first, g.second) }
 
     // Hand correction of one move (null = delete it); later moves are replayed on the corrected position
     fun correct(step: Int, move: Board.Move?) = _s.update {
         if (step !in 1..timeline.lastIndex || timeline[step].move < 0) return@update this
         val (tl, mv) = correctTimeline(timeline, moves, step, move)
-        copy(timeline = tl, moves = mv, exportMsg = "", status = if (move == null) "Đã xoá một nước" else "Đã sửa một nước")
+        gameId?.let { GameStore.save(getApplication(), it, title.ifBlank { "Ván $it" }, tl, mv) }
+        copy(timeline = tl, moves = mv, export = ExportUi())
     }
 
     fun exportVideo(speed: Float) {
         val st = _s.value
-        if (st.exporting || st.timeline.isEmpty()) return
-        _s.update { copy(exporting = true, exportMsg = "0%") }
-        viewModelScope.launch(Dispatchers.Default) {
+        if (st.export.running || st.timeline.isEmpty()) return
+        _s.update { copy(export = ExportUi(running = true)) }
+        AppStore.scope.launch {
             try {
-                val where = ReplayExport.run(getApplication(), st.timeline, st.moves, speed) { p -> _s.update { copy(exportMsg = "${(p * 100).toInt()}%") } }
-                _s.update { copy(exporting = false, exportMsg = "Đã lưu: $where") }
+                val where = ReplayExport.run(getApplication(), st.timeline, st.moves, speed) { p -> _s.update { copy(export = export.copy(pct = (p * 100).toInt())) } }
+                _s.update { copy(export = ExportUi(done = where, uri = ReplayExport.lastUri)) }
             } catch (e: Exception) {
                 Log.e("cotuong", "export failed", e)
-                _s.update { copy(exporting = false, exportMsg = "Lỗi xuất video: ${e.message}") }
+                _s.update { copy(export = ExportUi(error = "Lỗi xuất video: ${e.message}")) }
             }
         }
     }
@@ -220,124 +308,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private inline fun MutableStateFlow<UiState>.update(f: UiState.() -> UiState) { value = value.f() }
 }
 
+// Screen router with system back handling and the share / pick / permission launchers
 @Composable
 fun App(vm: MainViewModel = viewModel()) {
     val st by vm.s.collectAsState()
+    val context = LocalContext.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.openLocal(it) } }
-    Column(Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(st.url, vm::setUrl, Modifier.fillMaxWidth(), label = { Text("Link YouTube") }, singleLine = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = vm::fetch, enabled = st.url.isNotBlank() && !st.running) { Text("Tải") }
-            OutlinedButton(onClick = { pick.launch(arrayOf("video/*")) }, enabled = !st.running) { Text("Chọn file") }
-        }
-        Text(st.status, style = MaterialTheme.typography.bodySmall)
-
-        st.frame?.let { fr ->
-            Text("Kéo 4 góc lưới cho khớp 4 giao điểm ngoài cùng (frame ${"%.1f".format(st.frameSec)}s)")
-            CornerEditor(fr, st.corners!!, st.selected,
-                onMove = { i, x, y -> if (!st.running) vm.moveCorner(i, x, y) })
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf("TL", "TR", "BR", "BL").forEachIndexed { i, name ->
-                    FilterChip(selected = st.selected == i, onClick = { vm.select(i) }, label = { Text(name) })
-                }
-                Spacer(Modifier.width(8.dp))
-                for ((label, d) in listOf("←" to (-2.0 to 0.0), "→" to (2.0 to 0.0), "↑" to (0.0 to -2.0), "↓" to (0.0 to 2.0)))
-                    OutlinedButton(onClick = { vm.nudge(d.first, d.second) }, enabled = !st.running, contentPadding = PaddingValues(6.dp)) { Text(label) }
-            }
-            // Thumb follows the finger at once; the preview frame catches up in the background
-            var dragging by remember { mutableStateOf(false) }
-            var pos by remember { mutableStateOf(st.frameSec.toFloat()) }
-            LaunchedEffect(st.frameSec) { if (!dragging) pos = st.frameSec.toFloat() }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Slider(value = pos, onValueChange = { dragging = true; pos = it; vm.seek(it.toDouble(), exact = false) },
-                    onValueChangeFinished = { dragging = false; vm.seek(pos.toDouble()) },
-                    valueRange = 0f..maxOf(1f, st.duration.toFloat()), enabled = !st.running, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                Text("${clock(pos.toDouble())} / ${clock(st.duration)}", style = MaterialTheme.typography.bodySmall)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = vm::autoCorners, enabled = !st.running && !st.detecting) { Text("Tự căn góc") }
-                OutlinedButton(onClick = vm::snap, enabled = !st.running) { Text("Snap") }
-                if (st.running) Button(onClick = vm::stop) { Text("Dừng") }
-                else Button(onClick = vm::run) { Text("Chạy nhận diện") }
-            }
-        }
-        st.progress?.let { p ->
-            LinearProgressIndicator(progress = { (p.t / maxOf(1.0, p.duration)).toFloat() }, Modifier.fillMaxWidth())
-            Text("${"%.0f".format(p.t)}/${"%.0f".format(p.duration)}s · ${p.moves} nước · ${p.resyncs} resync · tốc độ ${"%.1f".format(p.speed)}× thời gian thật")
-        }
-        if (!st.running) ReplayPanel(st.timeline, st.moves, st.runId, st.exporting, st.exportMsg, vm::exportVideo, vm::correct)
+    // The progress notification needs this permission from Android 13; recognition runs either way
+    val notifyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.run() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    var confirm by remember { mutableStateOf<GameStore.Saved?>(null) }
+    val share = { text: String? -> if (text != null) context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Chia sẻ biên bản")) }
+    val runNow = {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else vm.run()
     }
-}
-
-private fun clock(sec: Double): String { val s = sec.toInt().coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
-
-// Frame + 9x10 grid overlay + 4 draggable corners; loupe (3x zoom) follows the corner being dragged
-@Composable
-fun CornerEditor(frame: Bitmap, corners: DoubleArray, selected: Int, onMove: (Int, Double, Double) -> Unit) {
-    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    val scale = if (size.width > 0) minOf(size.width.toFloat() / frame.width, size.height.toFloat() / frame.height) else 1f
-    val offX = if (size.width > 0) (size.width - frame.width * scale) / 2f else 0f
-    val offY = if (size.width > 0) (size.height - frame.height * scale) / 2f else 0f
-    var active by remember { mutableStateOf(-1) }
-    // The gesture handler outlives recompositions, so it reads the latest corners and callback through these
-    val cornersNow by rememberUpdatedState(corners)
-    val onMoveNow by rememberUpdatedState(onMove)
-    val image = remember(frame) { frame.asImageBitmap() }
-    // Whole frame fitted to the screen width (portrait videos capped at 560dp tall) so every corner stays reachable
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val ar = frame.width.toFloat() / frame.height
-        Box(Modifier.width(minOf(maxWidth, 560.dp * ar)).aspectRatio(ar).align(Alignment.Center).onSizeChanged { size = it }) {
-            Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            Canvas(Modifier.fillMaxSize().pointerInput(scale, offX, offY) {
-                // Only touches near a corner are taken; anywhere else the page keeps scrolling
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    var best = -1; var bd = 60f * density
-                    for (i in 0 until 4) {
-                        val d = hypot(down.position.x - (offX + cornersNow[2 * i] * scale), down.position.y - (offY + cornersNow[2 * i + 1] * scale)).toFloat()
-                        if (d < bd) { bd = d; best = i }
-                    }
-                    if (best < 0) return@awaitEachGesture
-                    active = best
-                    down.consume()
-                    drag(down.id) { change ->
-                        onMoveNow(best, ((change.position.x - offX) / scale).toDouble(), ((change.position.y - offY) / scale).toDouble())
-                        change.consume()
-                    }
-                    active = -1
-                }
-            }) {
-                val inv = Homography.fromCorners(corners).inverse()
-                fun pt(f: Int, r: Int): Offset { val p = inv.map(Grid.canonX(f), Grid.canonY(r)); return Offset(offX + p[0].toFloat() * scale, offY + p[1].toFloat() * scale) }
-                for (r in 0 until Board.RANKS) drawLine(Color.Green, pt(0, r), pt(Board.FILES - 1, r), 2f)
-                for (f in 0 until Board.FILES) drawLine(Color.Green, pt(f, 0), pt(f, Board.RANKS - 1), 2f)
-                for (i in 0 until 4) {
-                    val c = Offset(offX + corners[2 * i].toFloat() * scale, offY + corners[2 * i + 1].toFloat() * scale)
-                    drawCircle(if (i == selected) Color.Yellow else Color.Red, 16f, c)
-                    drawCircle(Color.Red, 16f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(3f))
-                }
-                // loupe: 3x zoom around the dragged corner, drawn in the corner of the box farthest from the finger
-                if (active >= 0) {
-                    val zoom = 3f; val r = 80.dp.toPx()
-                    val cx = corners[2 * active].toFloat(); val cy = corners[2 * active + 1].toFloat()
-                    val src = (r * 2 / zoom / scale).toInt()
-                    val sx = (cx - src / 2f).toInt().coerceIn(0, maxOf(0, frame.width - src))
-                    val sy = (cy - src / 2f).toInt().coerceIn(0, maxOf(0, frame.height - src))
-                    val fx = offX + cx * scale
-                    val center = Offset(if (fx > this.size.width / 2) r + 8 else this.size.width - r - 8, r + 8)
-                    clipPath(androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, r)) }) {
-                        drawImage(image, srcOffset = androidx.compose.ui.unit.IntOffset(sx, sy), srcSize = androidx.compose.ui.unit.IntSize(src, src),
-                            dstOffset = androidx.compose.ui.unit.IntOffset((center.x - r).toInt(), (center.y - r).toInt()), dstSize = androidx.compose.ui.unit.IntSize((2 * r).toInt(), (2 * r).toInt()))
-                        val mx = center.x - r + (cx - sx) * (2 * r / src); val my = center.y - r + (cy - sy) * (2 * r / src)
-                        drawLine(Color.Red, Offset(mx - 30, my), Offset(mx + 30, my), 2f)
-                        drawLine(Color.Red, Offset(mx, my - 30), Offset(mx, my + 30), 2f)
-                    }
-                    drawCircle(Color.White, r, center, style = androidx.compose.ui.graphics.drawscope.Stroke(4f))
-                }
-            }
-        }
+    // Keyboard focus left on a previous screen would scroll the new one to a focusable control
+    LaunchedEffect(st.screen) { focus.clearFocus() }
+    BackHandler(enabled = st.screen == Screen.Calibrate || st.screen == Screen.Replay) { vm.goHome() }
+    when (st.screen) {
+        Screen.Home -> HomeScreen(st, vm::setUrl,
+            // Hide the keyboard so the loaded frame and buttons are reachable
+            onLoad = { keyboard?.hide(); focus.clearFocus(); vm.fetch() }, onPick = { pick.launch(arrayOf("video/*")) },
+            onOpen = vm::openSaved, onShare = { share(vm.shareSaved(it)) }, onDelete = { confirm = it })
+        Screen.Calibrate -> CalibrateScreen(st, onBack = vm::goHome, onMove = vm::moveCorner, onSelect = vm::select, onNudge = vm::nudge,
+            onSeek = vm::seek, onAuto = { vm.autoCorners() }, onSnap = { vm.snap() }, onRun = { runNow() })
+        Screen.Running -> RunningScreen(st.title, st.progress, vm::stop)
+        Screen.Replay -> ReplayScreen(st.title.ifBlank { "Ván cờ" }, "${st.moves.size} nước · ${dateOf(st.gameId?.toLongOrNull() ?: System.currentTimeMillis())}",
+            st.timeline, st.moves, st.runId, st.export, onBack = vm::goHome, onCorrect = vm::correct, onShare = { share(vm.shareText()) },
+            onExport = vm::exportVideo, onOpenVideo = {
+                st.export.uri?.let { context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(it, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+            })
     }
-    Spacer(Modifier.height(4.dp))
-    Text("Góc: " + corners.toList().chunked(2).joinToString(" ") { "(${it[0].toInt()},${it[1].toInt()})" }, style = MaterialTheme.typography.bodySmall)
+    confirm?.let { g -> DeleteDialog(g, onCancel = { confirm = null }, onConfirm = { vm.deleteSaved(g.id); confirm = null }) }
 }
