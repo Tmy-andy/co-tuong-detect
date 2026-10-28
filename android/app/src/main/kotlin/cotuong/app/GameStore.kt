@@ -32,7 +32,18 @@ object GameStore {
         return titleOf(text) to (Transcript.decode(text) ?: return null)
     }
 
-    fun delete(c: Context, id: String) = File(dir(c), "$id.txt").delete()
+    fun delete(c: Context, id: String) { File(dir(c), "$id.txt").delete(); File(dir(c), "$id.meta").delete() }
+
+    // Per-game extras kept beside the record: which side the video had at the bottom, and the source video while it is still cached
+    data class Meta(val redAtBottom: Boolean?, val videoPath: String?)
+
+    fun saveMeta(c: Context, id: String, m: Meta) =
+        File(dir(c), "$id.meta").writeText("rab=${m.redAtBottom ?: ""}\nvideo=${m.videoPath ?: ""}\n")
+
+    fun meta(c: Context, id: String): Meta {
+        val kv = File(dir(c), "$id.meta").takeIf { it.exists() }?.readLines()?.associate { it.substringBefore('=') to it.substringAfter('=', "") }.orEmpty()
+        return Meta(kv["rab"]?.toBooleanStrictOrNull(), kv["video"]?.takeIf { it.isNotEmpty() && File(it).exists() })
+    }
 
     fun list(c: Context): List<Saved> = dir(c).listFiles { f -> f.extension == "txt" }.orEmpty()
         .sortedByDescending { it.lastModified() }

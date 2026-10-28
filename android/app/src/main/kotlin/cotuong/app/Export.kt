@@ -147,7 +147,7 @@ object ReplayExport {
         }
     }
 
-    private fun save(context: Context, tmp: File): String {
+    fun save(context: Context, tmp: File): String {
         val name = "cotuong_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".mp4"
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

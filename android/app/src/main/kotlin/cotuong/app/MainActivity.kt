@@ -32,6 +32,9 @@ import cotuong.core.Board
 import cotuong.core.MoveTracker
 import cotuong.core.Transcript
 import cotuong.core.correctTimeline
+import cotuong.core.Edit
+import cotuong.core.Ohvui
+import cotuong.core.editTimeline
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -73,7 +76,7 @@ object AppStore {
     var job: Job? = null
 }
 
-enum class Screen { Home, Calibrate, Running, Replay }
+enum class Screen { Home, Calibrate, Running, Replay, Fix }
 
 // Flow: home (link, file or saved game) -> calibrate grid -> running -> replay
 data class UiState(
@@ -99,6 +102,8 @@ data class UiState(
     val title: String = "",                // video title, used as the saved game name
     val gameId: String? = null,            // saved game file of the current replay
     val saved: List<GameStore.Saved> = emptyList(),
+    val redAtBottom: Boolean? = null,      // side the video shows at the bottom, for the ohvui replay
+    val canUndo: Boolean = false,          // fix screen has an edit to take back
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -230,9 +235,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val msg = "Xong: ${tracker.moves.size} nước, ${tracker.events.size} resync"
                 val id = System.currentTimeMillis().toString()
                 GameStore.save(app, id, st.title.ifBlank { "Ván $id" }, tracker.timeline, tracker.moves)
+                GameStore.saveMeta(app, id, GameStore.Meta(pipeline.redAtBottom, path))
                 // Show the grid the run actually used (it may have been corrected by one cell)
                 _s.update { copy(screen = if (tracker.timeline.isEmpty()) Screen.Calibrate else Screen.Replay, running = false, corners = pipeline.usedCorners ?: corners,
-                    moves = tracker.moves.toList(), timeline = tracker.timeline.toList(), resyncs = tracker.events.size, runId = runId + 1, gameId = id, status = msg,
+                    moves = tracker.moves.toList(), timeline = tracker.timeline.toList(), resyncs = tracker.events.size, runId = runId + 1, gameId = id, status = msg, redAtBottom = pipeline.redAtBottom,
                     calibOk = if (tracker.timeline.isEmpty()) false else calibOk) }
                 RunService.finish(app, "${st.title}: ${tracker.moves.size} nước")
                 refreshSaved()
@@ -257,7 +263,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val title = GameStore.titleOf(text)
         GameStore.save(getApplication(), id, title, game.first, game.second)
         _s.update { copy(screen = Screen.Replay, loading = false, url = "", timeline = game.first, moves = game.second, runId = runId + 1, gameId = id, title = title,
-            frame = null, videoPath = null, progress = null, export = ExportUi(), status = "") }
+            frame = null, videoPath = null, progress = null, export = ExportUi(), status = "", redAtBottom = null) }
         refreshSaved()
     }
 
@@ -268,8 +274,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openSaved(id: String) = viewModelScope.launch(Dispatchers.IO) {
         val (title, game) = GameStore.load(getApplication(), id) ?: return@launch
+        val meta = GameStore.meta(getApplication(), id)
         _s.update { copy(screen = Screen.Replay, timeline = game.first, moves = game.second, runId = runId + 1, gameId = id, title = title,
-            frame = null, videoPath = null, progress = null, export = ExportUi(), status = "") }
+            frame = null, videoPath = meta.videoPath, progress = null, export = ExportUi(), status = "", redAtBottom = meta.redAtBottom) }
     }
 
     fun deleteSaved(id: String) = viewModelScope.launch(Dispatchers.IO) {
@@ -288,6 +295,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val (tl, mv) = correctTimeline(timeline, moves, step, move)
         gameId?.let { GameStore.save(getApplication(), it, title.ifBlank { "Ván $it" }, tl, mv) }
         copy(timeline = tl, moves = mv, export = ExportUi())
+    }
+
+    // Fix screen: edits that make the game replayable, each one saved and undoable
+    private val undo = ArrayList<Pair<List<MoveTracker.Snapshot>, List<MoveTracker.MoveRecord>>>()
+
+    fun openFix() { undo.clear(); _s.update { copy(screen = Screen.Fix, canUndo = false) } }
+
+    fun fixEdit(step: Int, edit: Edit) = _s.update {
+        if (step !in 1..timeline.lastIndex) return@update this
+        undo += timeline to moves
+        val (tl, mv) = editTimeline(timeline, moves, step, edit)
+        gameId?.let { GameStore.save(getApplication(), it, title.ifBlank { "Ván $it" }, tl, mv) }
+        copy(timeline = tl, moves = mv, canUndo = true, export = ExportUi())
+    }
+
+    fun fixUndo() = _s.update {
+        val (tl, mv) = undo.removeLastOrNull() ?: return@update this
+        gameId?.let { GameStore.save(getApplication(), it, title.ifBlank { "Ván $it" }, tl, mv) }
+        copy(timeline = tl, moves = mv, canUndo = undo.isNotEmpty())
+    }
+
+    fun fixDone() = _s.update { copy(screen = Screen.Replay, runId = runId + 1) }
+
+    fun autoPlayLine() = Ohvui.line(_s.value.timeline, _s.value.moves)
+
+    // Replay in ohvui; code/data is the screen-capture grant, data null to go without recording
+    fun startAutoPlay(settings: Ohvui.Settings, code: Int, data: Intent?) {
+        val st = _s.value
+        AutoPlay.saveSettings(getApplication(), settings)
+        val line = autoPlayLine() as? Ohvui.Line.Playable ?: return
+        RecordService.start(getApplication(), AutoPlay.Request(st.title.ifBlank { "Ván cờ" }, line.moves, line.blackFirst, st.redAtBottom, settings, data != null), code, data)
     }
 
     fun exportVideo(speed: Float) {
@@ -319,6 +357,31 @@ fun App(vm: MainViewModel = viewModel()) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     var confirm by remember { mutableStateOf<GameStore.Saved?>(null) }
+    val auto by AutoPlay.status.collectAsState()
+    var autoSheet by remember { mutableStateOf(false) }
+    var askA11y by remember { mutableStateOf(false) }
+    var autoSettings by remember { mutableStateOf(AutoPlay.loadSettings(context)) }
+    // Screen-capture consent, whole screen only from Android 14
+    val capture = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        vm.startAutoPlay(autoSettings, r.resultCode, r.data?.takeIf { r.resultCode == android.app.Activity.RESULT_OK })
+    }
+    val startAuto = { s: Ohvui.Settings, record: Boolean ->
+        autoSettings = s
+        if (!AutoPlay.serviceEnabled(context)) askA11y = true
+        else if (record) {
+            val mpm = context.getSystemService(android.media.projection.MediaProjectionManager::class.java)
+            capture.launch(if (Build.VERSION.SDK_INT >= 34) mpm.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay()) else mpm.createScreenCaptureIntent())
+        } else vm.startAutoPlay(s, 0, null)
+    }
+    val onAutoPlay = {
+        when (vm.autoPlayLine()) {
+            is Ohvui.Line.Playable -> if (AutoPlay.installed(context)) autoSheet = true
+                else context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${Ohvui.PACKAGE}")))
+            else -> vm.openFix()
+        }
+    }
+    // Back from a run: show its result
+    LaunchedEffect(auto.finished) { if (auto.finished) autoSheet = true }
     val share = { text: String? -> if (text != null) context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Chia sẻ biên bản")) }
     val runNow = {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
@@ -328,6 +391,7 @@ fun App(vm: MainViewModel = viewModel()) {
     // Keyboard focus left on a previous screen would scroll the new one to a focusable control
     LaunchedEffect(st.screen) { focus.clearFocus() }
     BackHandler(enabled = st.screen == Screen.Calibrate || st.screen == Screen.Replay) { vm.goHome() }
+    BackHandler(enabled = st.screen == Screen.Fix) { vm.fixDone() }
     when (st.screen) {
         Screen.Home -> HomeScreen(st, vm::setUrl,
             // Hide the keyboard so the loaded frame and buttons are reachable
@@ -340,7 +404,14 @@ fun App(vm: MainViewModel = viewModel()) {
             st.timeline, st.moves, st.runId, st.export, onBack = vm::goHome, onCorrect = vm::correct, onShare = { share(vm.shareText()) },
             onExport = vm::exportVideo, onOpenVideo = {
                 st.export.uri?.let { context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(it, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
-            })
+            }, onAutoPlay = onAutoPlay)
+        Screen.Fix -> FixScreen(st.title.ifBlank { "Ván cờ" }, st.timeline, st.moves, st.videoPath, st.canUndo, onEdit = vm::fixEdit, onUndo = vm::fixUndo,
+            onDone = { vm.fixDone(); if (vm.autoPlayLine() is Ohvui.Line.Playable) onAutoPlay() }, onBack = vm::fixDone)
     }
+    if (autoSheet) AutoPlaySheet(autoSettings, st.redAtBottom, auto, onDismiss = { autoSheet = false; if (auto.finished) AutoPlay.status.value = AutoPlay.Status() },
+        onStart = { s, rec -> startAuto(s, rec) }, onStop = { AutoPlay.cancel() }, onOpenVideo = {
+            auto.video?.let { context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(it, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+        })
+    if (askA11y) AccessibilityDialog(onOpen = { askA11y = false; context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, onDismiss = { askA11y = false })
     confirm?.let { g -> DeleteDialog(g, onCancel = { confirm = null }, onConfirm = { vm.deleteSaved(g.id); confirm = null }) }
 }

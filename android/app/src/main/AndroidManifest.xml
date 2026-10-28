@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- Launching the ohvui app for replays -->
+    <queries>
+        <package android:name="com.ohvui.cotuong" />
+    </queries>
     <application
         android:label="Cờ Tướng"
         android:icon="@mipmap/ic_launcher"
@@ -24,5 +29,13 @@
             </intent-filter>
         </activity>
         <service android:name=".RunService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <service android:name=".RecordService" android:exported="false" android:foregroundServiceType="mediaProjection|dataSync" />
+        <service android:name=".AutoPlayService" android:exported="false" android:label="@string/autoplay_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/autoplay_service" />
+        </service>
     </application>
 </manifest>

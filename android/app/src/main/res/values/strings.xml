@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="autoplay_label">Cờ Tướng tự đi quân</string>
+    <string name="autoplay_description">Tự bấm từng nước của ván đã nhận diện vào app Cờ Tướng (ohvui) và kiểm tra bàn cờ sau mỗi nước. Chỉ hoạt động khi bạn bấm \"Đi lại trên app Cờ Tướng\".</string>
+</resources>

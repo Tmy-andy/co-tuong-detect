@@ -19,6 +19,9 @@ class Pipeline(private val context: Context) {
 
     // Corners actually used (a one-cell grid miss may have been corrected from the opening position)
     var usedCorners: DoubleArray? = null; private set
+    // Side the video shows at the bottom, from the opening or the CNN pass; null when unknown
+    var redAtBottom: Boolean? = null; private set
+    private var openingRab: Boolean? = null
     private var openingFound = false
 
     fun run(
@@ -27,10 +30,12 @@ class Pipeline(private val context: Context) {
     ): MoveTracker {
         val status = { msg: String, t: Double, dur: Double -> onProgress(Progress(t, dur, 0, 0, 0.0, msg)) }
         openingFound = false
+        openingRab = null
         val (clf, useCorners) = chooseClassifier(path, corners, isCancelled, status)
         usedCorners = useCorners
         val note = if (useCorners !== corners) "Lưới lệch một ô, đã tự sửa theo thế khởi đầu" else null
         val first = track(path, clf, useCorners, sampleFps, note, onProgress, isCancelled)
+        redAtBottom = openingRab ?: (clf as? CellClassifier)?.redAtBottom
         // No opening to learn from: learn the piece style from mid-game positions the CNN pass confirmed, then re-run if better
         if (openingFound || !Adapt.ready || isCancelled() || first.tracker.events.isEmpty() || first.anchors.isEmpty()) return done(first.tracker)
         val rab = (clf as? CellClassifier)?.redAtBottom != false
@@ -216,6 +221,7 @@ class Pipeline(private val context: Context) {
             val crops = ByteArray(Board.FILES * Board.RANKS * Adapt.SIDE * Adapt.SIDE * 3)
             CellSampler(op.frame, op.corners, 0, 0).fillRgb(op.frame, crops)
             val rab = Adapt.redAtBottom(crops)
+            openingRab = rab
             // Disc-based templates (as proto TemplateClassifier, phone-sized: rotations every 30 degrees, 5 shifts);
             // when Hough misses opening pieces, intersection templates instead (proto GridTemplateClassifier)
             val canon = CanonSampler(op.frame, op.corners).fill(op.frame)

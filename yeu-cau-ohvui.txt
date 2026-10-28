@@ -1,0 +1,126 @@
+YÊU CẦU CỦA CHỦ MÁY - TÍNH NĂNG "ĐI LẠI VÁN CỜ TRÊN APP OHVUI + QUAY MÀN HÌNH"
+Ghi lại ngày 2026-10-22 để đổi session không bị quên. Đọc file này + docs/auto-ohvui.md trước khi làm tiếp.
+
+==================================================================================================
+A. YÊU CẦU GỐC (nguyên văn ý của chủ máy, theo thứ tự đưa ra)
+==================================================================================================
+
+1. Workflow gốc:
+   1) Đọc nước cờ từ video gốc lấy trên mạng (video quay màn hình của kênh YouTube, ví dụ Shorts cờ tướng).
+   2) Đọc lấy nước đi trên đó.
+   3) Mở ứng dụng cờ tướng https://play.google.com/store/apps/details?id=com.ohvui.cotuong
+   4) Ghi lại nước đi đã lấy được bằng cách click vào màn hình app.
+   5) Quay màn hình game cờ tướng xuyên suốt trận đấu.
+
+2. Trả lời các câu hỏi chốt:
+   - Chạy trên LDPlayer (LD). App ohvui: chủ máy tự cài (đã cài xong).
+   - Chế độ trong ohvui: "Hai Người Chơi".
+   - Không cần dựng docs/tree-structure.md cho việc này.
+
+3. Bổ sung về cách làm:
+   - Dạng "lưu lại các touch của nước cờ", sau đó qua app ohvui TỰ ĐỘNG mở chế độ.
+   - Có lựa chọn sẵn TỪ APP CỦA MÌNH để cài đặt hiển thị bàn cờ của ohvui (nếu có), như trong menu ohvui:
+     "Xoay Bàn", "Xoay Quân Cờ". Nếu không cài đặt gì thì để mặc định.
+   - Tự lựa chọn màu cờ ở hộp "Ván Mới" (ảnh bước 2: Màu Đỏ / Đen) để bàn cờ trong ohvui có hướng GIỐNG bàn cờ trong video.
+   - Nếu có RESYNC (lỗi nước) thì có thêm bước ĐIỀU CHỈNH LẠI NƯỚC CỜ nếu người dùng muốn:
+     màn hình gồm phần chỉnh nước đi + ĐOẠN VIDEO của khoảng thời gian đó; có thể THÊM / BỚT nước tuỳ chỉnh;
+     sửa đến khi ok thì bấm OK.
+   - Note lại để làm TUẦN TỰ, phù hợp, không gây lỗi ảnh hưởng rồi sai công việc.
+
+4. Hai trường hợp:
+   - Ván có thế khởi đầu → Hai Người Chơi (làm trước).
+   - Ván KHÔNG có thế khởi đầu (video bắt đầu giữa ván) → dời xuống chế độ "Xếp Quân" (bày cờ).
+     CHỈ làm trường hợp này SAU KHI trường hợp Hai Người Chơi hoàn tất.
+
+5. Thiết bị: phải tích hợp được với mọi thiết bị, ưu tiên:
+   - Samsung Galaxy A06 (prefer)
+   - Samsung Galaxy A08
+   - Samsung Galaxy A17
+   - Samsung Galaxy A35 (prefer)
+   - Samsung Galaxy A37 (prefer)
+   - Oppo A53
+   Nếu các máy cùng thông số thì làm 1 cái OK nhất, rồi test trên các máy còn lại.
+
+6. "Cứ làm đi, tự làm tự kiểm": được phép tự làm tiếp các bước và tự kiểm thử, không cần hỏi từng bước.
+
+7. Yêu cầu này: ghi toàn bộ yêu cầu chi tiết ra 1 file txt (chính là file này).
+
+==================================================================================================
+B. LUẬT LÀM VIỆC CHUNG (từ ~/.claude/CLAUDE.md, áp cho mọi lượt)
+==================================================================================================
+- Xưng hô: tôi - bạn.
+- Comment trong code: tối đa 1 dòng, tiếng Anh, chỉ dùng // (Kotlin). XML dùng <!-- -->.
+- Chỉ làm đúng việc được yêu cầu; muốn sửa ngoài phạm vi thì hỏi trước.
+- Trả lời chat dưới 15 dòng; chi tiết dài ghi vào file tài liệu.
+- Dùng đúng thuật ngữ kỹ thuật, không bịa ẩn dụ.
+
+==================================================================================================
+C. THÔNG SỐ ĐÃ CHỐT
+==================================================================================================
+Nhóm màn hình (đã tra cứu):
+- 720x1600 (20:9): Galaxy A06 (Android 14), Galaxy A08 (Android 17), Oppo A53 (Android 10-12).
+- 1080x2340 (19.5:9): Galaxy A35 (Android 14), Galaxy A37 (Android 16), Galaxy A17 (Android 15).
+Đo trên LD cả 2 độ phân giải: ohvui co giãn giống nhau → dùng 1 công thức chung Ohvui.Layout(w, h) cho mọi máy.
+
+Ohvui 3.8.0: Unity (com.unity3d.player.UnityPlayerGameActivity), không có accessibility node → chỉ tap theo toạ độ.
+Hành vi ohvui cần nhớ:
+- Còn ván dở → hiện "Bạn muốn chơi tiếp ván cờ trước?" → bấm Không.
+- Hộp Ván Mới NHỚ lựa chọn cũ (Màu, Đi Trước). Đi Trước xoay vòng ĐỎ → ĐEN → TỰ ĐỘNG.
+- Màu Đen = đen ở dưới; Xoay Bàn = xoay 180°; lưới ô không đổi.
+- ohvui bỏ ~10% cú chạm khi đang chạy hiệu ứng (quân hạ, chiếu tướng) → phải kiểm tra + bấm lại.
+- Có banner quảng cáo mép trên, không che bàn.
+
+==================================================================================================
+D. ĐÃ LÀM (tới 2026-10-22) - chi tiết trong docs/auto-ohvui.md
+==================================================================================================
+Code mới / sửa:
+- android/core/src/main/kotlin/cotuong/core/Ohvui.kt (mới): line(), Layout, readCells, fitGrid, screenOf, firstOf.
+- android/core/src/main/kotlin/cotuong/core/Correction.kt: thêm Edit + editTimeline().
+- android/core/src/test/kotlin/cotuong/core/OhvuiTest.kt (mới) + CorrectionTest.kt thêm 4 test. Tổng 31 test đạt.
+- android/app/.../AutoPlay.kt (mới): AutoPlay, AutoPlayService (AccessibilityService), Driver.
+- android/app/.../Recorder.kt (mới): RecordService (MediaProjection + MediaRecorder).
+- android/app/.../AutoPlayUi.kt (mới): bảng cài đặt, AccessibilityDialog.
+- android/app/.../Fix.kt (mới): màn sửa chỗ lỗi (resync).
+- MainActivity.kt, Replay.kt (nút "Đi lại trên app Cờ Tướng"), GameStore.kt (file .meta), Pipeline.kt (redAtBottom),
+  Export.kt (save() bỏ private), AndroidManifest.xml, res/xml/autoplay_service.xml, res/values/strings.xml.
+- docs/auto-ohvui.md: kế hoạch + số đo + tiến độ.
+- sample/ohvui/*.png: 13 ảnh mẫu cho test (local, không lên git).
+CHƯA COMMIT gì cả.
+
+Kết quả thử trên LD 1080x2340:
+- out/2.moves.json 25/25 nước (3 lần), out/OkJ7evGqo6I.moves.json 41/41 nước.
+- Đen dưới + Xoay Bàn + Xoay Quân Cờ: đạt, video xác nhận.
+- Video MP4 lưu Movies/CoTuong, khung cuối đúng thế cờ.
+
+==================================================================================================
+E. CÒN PHẢI LÀM (theo thứ tự)
+==================================================================================================
+1. Test màn sửa resync trên LD: biên bản test thiếu nước 11-12 (h4e4, g9e7) của out/2.moves.json, có "=thế cờ" sau nước 10.
+   Dựng lại bằng Python: thế đầu + 10 nước đầu + " =" + thế sau 12 nước + các nước từ 13.
+   Mong đợi: bấm "Đi lại" → mở màn sửa → thêm h4e4 rồi g9e7 trên bàn → resync tự mất → OK bật → chạy được.
+2. Thử "cố tình lệch" để xác nhận app dừng đúng nước.
+3. Đổi LD sang 720x1600 dpi 320 (giống A06) và chạy lại các ván trên.
+4. Chạy 3 video bench từ đầu đến cuối (link YouTube → nhận diện → sửa nếu cần → đi lại ohvui), ghi kết quả vào bench/REPORT.md, cập nhật README.
+5. Máy thật theo danh sách mục A.5.
+6. Sau khi Hai Người Chơi đạt trên mọi máy: trường hợp Xếp Quân (lập kế hoạch riêng).
+7. Bỏ dòng log debug "autoplay screen ..." trong AutoPlay.kt khi xong (hoặc giữ nếu còn cần).
+
+==================================================================================================
+F. MÔI TRƯỜNG + MẸO KIỂM THỬ
+==================================================================================================
+- LD: D:\LDPlayer\LDPlayer14 (ldconsole.exe, adb.exe). Đổi độ phân giải:
+  ldconsole quit --index 0 ; ldconsole modify --index 0 --resolution 1080,2340,420 (hoặc 720,1600,320) ; ldconsole launch --index 0
+- LD có mã khoá màn hình (chủ máy đã cho trong chat, không ghi vào file này). adb báo offline / từ chối kết nối khi LD bị khoá
+  → nhờ chủ máy mở khoá. Serial lúc là emulator-5554, lúc là 127.0.0.1:5555 → lấy thiết bị đầu tiên trong "adb devices".
+- Build: tools\build_android.ps1, hoặc JAVA_HOME=%LOCALAPPDATA%\Android\jdk17 rồi android\gradlew.bat :core:test :app:assembleDebug
+- Bật Trợ năng trên LD bằng adb (sau khi cài APK phải chờ vài giây rồi mới put, nếu không bị xoá):
+  adb shell settings put secure enabled_accessibility_services cotuong.app/cotuong.app.AutoPlayService
+  adb shell settings put secure accessibility_enabled 1
+  Bỏ hỏi quyền quay màn hình: adb shell appops set cotuong.app PROJECT_MEDIA allow
+- Nạp ván vào app: adb shell am start -n cotuong.app/.MainActivity -a android.intent.action.SEND -t text/plain
+  --es android.intent.extra.TEXT '#cotuong1 <thế đầu 90 ký tự> <các nước ICCS cách nhau dấu cách>'
+- Log: adb logcat -s cotuong:* AndroidRuntime:E (dòng "autoplay end: ok" = xong).
+- Git Bash: export MSYS_NO_PATHCONV=1 trước lệnh adb có đường dẫn /sdcard.
+- Python: dùng C:\Users\ASUS\Desktop\co-tuong\.venv\Scripts\python -I (gõ "python" sẽ treo vì mở Windows Store);
+  đọc output adb có tiếng Việt thì decode UTF-8 từ sys.stdin.buffer.
+- Script test cũ nằm trong scratchpad của session trước (run_auto.sh, open_game.sh) - có thể đã mất, viết lại theo các lệnh trên.

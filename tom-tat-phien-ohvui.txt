@@ -1,0 +1,106 @@
+TÓM TẮT PHIÊN LÀM VIỆC: TÍNH NĂNG "ĐI LẠI VÁN CỜ TRÊN APP OHVUI + QUAY MÀN HÌNH"
+Phiên kéo dài 2026-10-21 → 2026-10-27. Đọc kèm: yeu-cau-ohvui.txt (yêu cầu đầy đủ) và docs/auto-ohvui.md (kế hoạch, số đo, tiến độ).
+
+==================================================================================================
+1. DIỄN BIẾN THEO THỨ TỰ
+==================================================================================================
+
+[Lượt 1] Bạn dán workflow 5 bước: đọc nước cờ từ video YouTube (Shorts cờ tướng) → mở app com.ohvui.cotuong
+→ bấm lại các nước vào app → quay màn hình suốt trận.
+- Tôi đọc README, proto/, tools/: bước 1-2 đã có sẵn (proto/ingest.py, run.py → out/<id>.moves.json; app Android đã nhận diện được).
+- Đề xuất ban đầu: script Python trên PC điều khiển LD bằng adb (input tap + screenrecord). Hỏi 3 câu: LD hay máy thật, chế độ ohvui, có dựng tree-structure không.
+
+[Lượt 2] Bạn trả lời + gửi 4 ảnh chụp ohvui (màn chính, hộp Ván Mới, bàn cờ, menu ≡):
+- Chạy trên LD, chưa cài app; chế độ Hai Người Chơi; không cần tree-structure.
+- Bổ sung: lưu touch rồi tự mở chế độ; chọn sẵn từ app mình Xoay Bàn / Xoay Quân Cờ (không chọn = mặc định);
+  tự chọn màu Đỏ/Đen để bàn giống video; nếu có resync thì có màn chỉnh nước kèm đoạn video, thêm/bớt nước, OK khi xong;
+  ghi chú để làm tuần tự không lỗi.
+- Tôi đổi thiết kế sang chạy TRÊN MÁY (không cần PC): AccessibilityService để tap + MediaProjection để quay.
+  Viết docs/auto-ohvui.md (kế hoạch 9 bước, mỗi bước có tiêu chí đạt).
+
+[Lượt 3] Bạn: chia 2 trường hợp (không có thế khởi đầu → Xếp Quân, làm sau khi Hai Người Chơi xong); bước 0 đã làm;
+phải chạy mọi thiết bị, ưu tiên A06, A35, A37 (+A08, A17, Oppo A53); cùng thông số thì làm 1 cái tốt nhất rồi test máy còn lại.
+- Tôi tra thông số: 2 nhóm màn hình 720x1600 (A06, A08, Oppo A53) và 1080x2340 (A35, A37, A17); Android 10 → 17.
+- LD đang ngang 1920x1080. Hỏi đổi LD sang 720x1600.
+
+[Lượt 4] Bạn: "ok".
+- Đổi LD sang 720x1600 dpi 320. adb báo offline (sau mới biết: LD đang khoá màn hình).
+
+[Lượt 5] Bạn cho mã mở khoá LD.
+- Mở khoá, chụp và đo ohvui ở 720x1600: màn chính, hộp "chơi tiếp ván cờ trước?", Ván Mới, bàn cờ (Màu Đỏ và Màu Đen),
+  menu, Xoay Bàn, hộp thoát. Thử tap 3 nước bằng adb ở cả hai hướng bàn → được. Ohvui là Unity (không có accessibility node).
+- Ghi bảng số đo vào docs/auto-ohvui.md.
+
+[Lượt 6] Bạn: "tiếp. Cứ làm đi, tự làm tự kiểm".
+Tôi tự làm liền một mạch:
+a) Phân tích pixel: đọc ô trống/đỏ/đen bằng độ lệch màu + tỉ lệ pixel đỏ (ngưỡng 48) → đúng 90/90 ô mọi ảnh.
+b) Đổi LD sang 1080x2340 dpi 420, đo lại: phát hiện ohvui co giãn theo cùng quy luật → 1 công thức chung cho mọi máy
+   (hộp thoại theo tỉ lệ màn; bàn cờ theo chiều ngang, tâm dọc 0,5405·H; menu bám đáy theo chiều ngang).
+   Phát hiện thêm: hộp Ván Mới nhớ lựa chọn cũ; ô Đi Trước xoay vòng ĐỎ → ĐEN → TỰ ĐỘNG (đọc bằng độ rộng chữ).
+c) Viết core/Ohvui.kt + OhvuiTest.kt (11 test, dùng ảnh mẫu sample/ohvui/, local, không lên git).
+d) Viết editTimeline() trong core/Correction.kt + 4 test (thêm nước bù chỗ resync → resync tự mất).
+e) Viết app: AutoPlay.kt (service + Driver), Recorder.kt (quay màn), AutoPlayUi.kt (bảng cài đặt), Fix.kt (màn sửa),
+   nối vào MainActivity, Replay (nút "Đi lại trên app Cờ Tướng"), GameStore (.meta), Pipeline (redAtBottom), Manifest.
+f) Build thành công ngay lần đầu, cài lên LD, chạy thử, sửa lỗi lần lượt (xem mục 3).
+g) Kết quả: ván 25 nước 25/25 (3 lần), ván 41 nước 41/41, Đen dưới + Xoay Bàn + Xoay Quân Cờ đúng, video MP4 đúng.
+- Giữa chừng phiên bị ngắt 1 lần (tiến trình Claude khởi động lại), sau đó LD lại offline → tôi dừng, nhờ mở khoá.
+
+[Lượt 7] Bạn: ghi toàn bộ yêu cầu ra file txt → tôi viết yeu-cau-ohvui.txt + ghi chú bộ nhớ Claude trỏ tới file.
+[Lượt 8] Bạn hỏi cách tắt mật khẩu LD → tôi chỉ cách (Cài đặt → Bảo mật → Khoá màn hình → Không, hoặc adb locksettings clear).
+[Lượt 9] Bạn: đã tắt mật khẩu LD.
+[Lượt 10] Bạn: tóm tắt toàn bộ phiên ra file txt (chính là file này).
+
+==================================================================================================
+2. QUYẾT ĐỊNH THIẾT KẾ ĐÃ CHỐT
+==================================================================================================
+- Chạy hoàn toàn trên điện thoại: AccessibilityService (dispatchGesture tap, takeScreenshot kiểm tra) + MediaProjection (quay).
+- Một Layout chung tính theo kích thước màn (không đo riêng từng máy); fitGrid tự căn lưới từ ảnh chụp để chịu máy lệch.
+- Kiểm tra SAU MỖI NƯỚC bằng cách đọc 90 ô từ ảnh chụp và so với thế mong đợi; lệch thì bấm lại / dừng.
+- Ván được chạy khi: bắt đầu từ thế khởi đầu, mọi nước hợp lệ đúng lượt, không còn resync. Nước bị video quay lại (↩) được bỏ.
+  Còn resync → nút "Đi lại" mở màn sửa thay vì chạy.
+- Hướng bàn: "Theo video" (mặc định, dùng redAtBottom lưu trong .meta), "Đỏ dưới", "Đen dưới"; Xoay Bàn đảo thêm 180°.
+- Android 10 (không có takeScreenshot): chạy theo thời gian cố định, không kiểm tra.
+- Xếp Quân (video bắt đầu giữa ván): chưa làm, màn sửa báo "chưa hỗ trợ".
+
+==================================================================================================
+3. LỖI GẶP KHI TEST VÀ CÁCH ĐÃ SỬA
+==================================================================================================
+1) Crash OutOfMemory ở nước 16: mỗi ảnh chụp 1080x2340 tạo mảng 10 MB → thu ảnh về rộng 720 px, dùng lại 1 bộ đệm;
+   Shot có hệ số scale để toạ độ vẫn tính theo pixel màn hình.
+2) Không nhận ra hộp Ván Mới: Trợ năng báo cửa sổ ohvui lệch (0,17)-(1080,2357) và điểm lấy mẫu rơi vào viền khung
+   → cửa sổ phủ ≥95% màn coi là toàn màn; điểm nền hộp thoại chuyển ra lề trái (0,08; 0,40); nới ngưỡng màu kem/cam.
+3) Nước cuối bị coi là xong khi chưa đi (cú chạm bị nuốt lúc hiệu ứng chiếu tướng) → nước cuối cũng phải kiểm tra;
+   bấm lại tối đa 3 lần (cả hai ô / riêng ô đến / cả hai ô), cách 1 s; đọc lại sau 1,5 s trước khi báo lỗi; chờ 3,5 s sau nước cuối.
+4) ohvui bỏ ~10% cú chạm khi hiệu ứng chưa xong → khoảng cách 2 cú chạm 450 ms, nghỉ tối thiểu 600 ms giữa 2 nước.
+5) fitGrid mất ~7 s và chặn luồng chính → giữ nguyên lưới đoán nếu đã đúng, quét thô rồi mịn, chạy trên Dispatchers.Default.
+6) Lỗi script test (không phải app): Python đọc tiếng Việt sai bảng mã, Trợ năng bị xoá khi đặt ngay sau lúc cài APK,
+   serial LD đổi giữa emulator-5554 và 127.0.0.1:5555.
+
+==================================================================================================
+4. TRẠNG THÁI HIỆN TẠI (2026-10-27)
+==================================================================================================
+- Toàn bộ code mới CHƯA COMMIT. Danh sách file: xem yeu-cau-ohvui.txt mục D.
+- 31 test core đạt (CorrectionTest 8, GoldenTrackerTest 8, OhvuiTest 11, TranscriptTest 4).
+- APK debug mới nhất đã build (có mọi bản sửa ở mục 3); bản cuối cùng chạy trên LD là bản có sửa 1-4,
+  bản có fitGrid nhanh + dòng công tắc bấm được đã chạy đạt ván 25 nước (Đen dưới + Xoay Bàn + Xoay Quân).
+- LD hiện để 1080x2340 dpi 420, đã tắt khoá màn hình (bạn tắt 2026-10-22). Trợ năng của app được bật bằng adb.
+- Ảnh mẫu test: sample/ohvui/ (13 ảnh). Video kết quả thử: /sdcard/Movies/CoTuong trên LD.
+- Script test trong thư mục tạm của phiên này có thể đã mất; cách viết lại có ở yeu-cau-ohvui.txt mục F.
+
+==================================================================================================
+5. VIỆC TIẾP THEO (đúng thứ tự)
+==================================================================================================
+1. Test màn sửa resync trên LD (biên bản thiếu nước 11-12 của out/2.moves.json; cách dựng ở yeu-cau-ohvui.txt mục E.1).
+2. Thử cố tình làm lệch để xác nhận app dừng đúng nước.
+3. Đổi LD sang 720x1600 dpi 320 (giống A06), chạy lại các ván.
+4. 3 video bench từ link YouTube → nhận diện → sửa → đi lại ohvui; ghi bench/REPORT.md, cập nhật README.
+5. Thử trên máy thật theo danh sách ưu tiên.
+6. Xong Hai Người Chơi trên mọi máy → lập kế hoạch Xếp Quân.
+7. Dọn log debug "autoplay screen ..." nếu không còn cần; commit khi bạn yêu cầu (dùng /commit-mes).
+
+CẬP NHẬT 2026-10-27/28 (chi tiết trong docs/auto-ohvui.md):
+- Việc 1, 2, 3 ĐẠT trên LD (màn sửa resync; cố tình lệch → dừng đúng nước 6; 720x1600: 25/25, 41/41).
+- Sửa thêm: nhận hộp "chơi tiếp?" không tối nền; giảm chờ khi vào ván; bấm lại ngay khi cú chạm bị nuốt (~1,3 s thay vì ~5 s);
+  đóng quảng cáo mở ứng dụng của ohvui; quay video theo encoder (phần cứng: tới 1080 px, phần mềm/LD: 540 px).
+- Video trên LD vẫn ~4,5 khung/s do LD chỉ có encoder phần mềm → phải đo lại trên máy thật (việc 5).
+- Việc tiếp theo: 4 (3 video bench), rồi 5 (máy thật).

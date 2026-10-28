@@ -292,7 +292,7 @@ data class ExportUi(val running: Boolean = false, val pct: Int = 0, val done: St
 fun ReplayScreen(
     title: String, sub: String, timeline: List<MoveTracker.Snapshot>, moves: List<MoveTracker.MoveRecord>, runId: Int,
     export: ExportUi, onBack: () -> Unit, onCorrect: (Int, Board.Move?) -> Unit, onShare: () -> Unit,
-    onExport: (Float) -> Unit, onOpenVideo: () -> Unit,
+    onExport: (Float) -> Unit, onOpenVideo: () -> Unit, onAutoPlay: () -> Unit,
 ) {
     if (timeline.isEmpty()) return
     val labels = remember(timeline, moves) { replayLabels(timeline, moves) }
@@ -419,6 +419,7 @@ fun ReplayScreen(
                 ToolButton("Chia sẻ", Ic.Share, Modifier.weight(1f)) { onShare() }
                 ToolButton("Xuất MP4", Ic.Film, Modifier.weight(1f)) { playing = false; sheet = true }
             }
+            BigButton("Đi lại trên app Cờ Tướng", { playing = false; onAutoPlay() }, Modifier.fillMaxWidth(), Btn.Wood, Ic.Play)
         }
     }
     val record: @Composable (Modifier) -> Unit = { m -> RecordCard(rows, labels, step, total, m) { go(it) } }

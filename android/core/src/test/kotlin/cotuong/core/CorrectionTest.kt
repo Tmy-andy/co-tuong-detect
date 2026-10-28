@@ -47,6 +47,45 @@ class CorrectionTest {
         assertEquals(play("h2e2", "h9g7", "h0g2"), out.last().state)
     }
 
+    // Game with one missed move: the tracker re-reads the board after it, then goes on
+    private fun missed(): Pair<List<MoveTracker.Snapshot>, List<MoveTracker.MoveRecord>> {
+        val (g, moves) = game("h2e2", "h9g7")
+        val reread = play("h2e2", "h9g7", "h0g2")
+        val tl = g + MoveTracker.Snapshot(3.0, reread, -1, true) + MoveTracker.Snapshot(4.0, Board.apply(reread, mv("i9h9")), 2, false)
+        return tl to moves + MoveTracker.MoveRecord(4.0, Board.BLACK, mv("i9h9"), "")
+    }
+
+    @Test fun insertedMoveResolvesReread() {
+        val (tl, moves) = missed()
+        val (out, mv2) = editTimeline(tl, moves, 3, Edit.Insert(mv("h0g2")))
+        assertEquals(listOf("h2e2", "h9g7", "h0g2", "i9h9"), out.drop(1).map { mv2[it.move].move.iccs })
+        assertEquals(play("h2e2", "h9g7", "h0g2", "i9h9"), out.last().state)
+        assertEquals(true, Ohvui.line(out, mv2) is Ohvui.Line.Playable)
+    }
+
+    @Test fun deletedRereadReplaysLaterMoves() {
+        val (tl, moves) = missed()
+        val (out, mv2) = editTimeline(tl, moves, 3, Edit.Delete)
+        assertEquals(listOf("h2e2", "h9g7", "i9h9"), out.drop(1).map { mv2[it.move].move.iccs })
+        assertEquals(false, out.any { it.resync })
+    }
+
+    @Test fun insertThatDoesNotReachRereadKeepsIt() {
+        val (tl, moves) = missed()
+        val (out, mv2) = editTimeline(tl, moves, 3, Edit.Insert(mv("b0c2")))
+        assertEquals(6, out.size)
+        assertEquals(true, out[4].resync)
+        assertEquals("i9h9", mv2[out[5].move].move.iccs)
+        assertEquals(true, Ohvui.line(out, mv2) is Ohvui.Line.NeedsFix)
+    }
+
+    @Test fun editReplaceMatchesCorrection() {
+        val (tl, moves) = game("b2e2", "h9g7", "h0g2")
+        val (a, _) = correctTimeline(tl, moves, 1, mv("h2e2"))
+        val (b, _) = editTimeline(tl, moves, 1, Edit.Replace(mv("h2e2")))
+        assertEquals(a.map { it.state }, b.map { it.state })
+    }
+
     @Test fun takebackUsesCorrectedPosition() {
         val (g, moves) = game("b2e2", "h9g7", "h0g2")
         // The video goes back to the position after move 1, then replays move 3
