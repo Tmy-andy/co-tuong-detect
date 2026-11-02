@@ -45,7 +45,6 @@ object Wood {
     val Move = Color(0xFF1F6FB8)
 }
 
-val TitleFont = FontFamily(Font(R.font.kings_regular))
 val BodyFont = FontFamily(
     Font(R.font.be_vietnam_pro_regular, FontWeight.Normal), Font(R.font.be_vietnam_pro_medium, FontWeight.Medium),
     Font(R.font.be_vietnam_pro_semibold, FontWeight.SemiBold), Font(R.font.be_vietnam_pro_bold, FontWeight.Bold),
@@ -55,15 +54,15 @@ val NumberFont = FontFamily(Font(R.font.lora_bold, FontWeight.Bold))
 // Wood grain texture for backgrounds, provided once by the theme
 val LocalGrain = staticCompositionLocalOf<ImageBitmap?> { null }
 
-// Brush-style titles are thin, so they sit a few sp above Material defaults; body text uses Be Vietnam Pro
+// Titles and body text both use Be Vietnam Pro; titles are bold
 @Composable
 fun CoTuongTheme(content: @Composable () -> Unit) {
     val b = TextStyle(fontFamily = BodyFont, color = Wood.Ink)
     val typography = Typography(
-        headlineSmall = TextStyle(fontFamily = TitleFont, fontSize = 28.sp, lineHeight = 32.sp, color = Wood.Ink),
-        titleLarge = TextStyle(fontFamily = TitleFont, fontSize = 24.sp, lineHeight = 29.sp, color = Wood.Ink),
-        titleMedium = TextStyle(fontFamily = TitleFont, fontSize = 22.sp, lineHeight = 27.sp, color = Wood.Ink),
-        titleSmall = TextStyle(fontFamily = TitleFont, fontSize = 20.sp, lineHeight = 25.sp, color = Wood.Ink),
+        headlineSmall = TextStyle(fontFamily = BodyFont, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 32.sp, color = Wood.Ink),
+        titleLarge = TextStyle(fontFamily = BodyFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 29.sp, color = Wood.Ink),
+        titleMedium = TextStyle(fontFamily = BodyFont, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 27.sp, color = Wood.Ink),
+        titleSmall = TextStyle(fontFamily = BodyFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 25.sp, color = Wood.Ink),
         bodyLarge = b.copy(fontSize = 17.sp, lineHeight = 25.sp), bodyMedium = b.copy(fontSize = 16.sp, lineHeight = 23.sp),
         bodySmall = b.copy(fontSize = 14.sp, lineHeight = 20.sp, color = Wood.Ink2),
         labelLarge = b.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold), labelMedium = b.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
