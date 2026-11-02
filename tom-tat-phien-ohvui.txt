@@ -104,3 +104,10 @@ CẬP NHẬT 2026-10-27/28 (chi tiết trong docs/auto-ohvui.md):
   đóng quảng cáo mở ứng dụng của ohvui; quay video theo encoder (phần cứng: tới 1080 px, phần mềm/LD: 540 px).
 - Video trên LD vẫn ~4,5 khung/s do LD chỉ có encoder phần mềm → phải đo lại trên máy thật (việc 5).
 - Việc tiếp theo: 4 (3 video bench), rồi 5 (máy thật).
+
+CẬP NHẬT 2026-11-02:
+- Việc 4 ĐẠT trên LD 720x1600: r5I7QznIq_Q 41/41, yyCFmc83rLs 99/99, JnRxBOtrcTQ 87/87 (link YouTube → nhận diện → đi lại + quay).
+  Ghi ở bench/REPORT.md "Lần 12"; README thêm dòng tính năng.
+- Sửa: Android từ chối chụp màn hình (mã 4) làm bỏ qua bước căn lưới → nước 1 bấm khi bàn chưa hiện. Nay chụp lại tối đa 3 lần.
+- Video LD lần này ~40 khung/s (trước 4,5) cùng 540x1200, dao động theo phiên LD.
+- Việc tiếp theo: 5 (máy thật).

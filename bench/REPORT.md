@@ -288,3 +288,21 @@ không còn chặn các nước khác. Đo trên bench + bench2 + train3 (mốc 
 | + nhường thế cũ trong lịch sử | 101 |
 
 Không vượt mốc nên gỡ. Các luật vá hiện có ("nhầm quân", "bỏ ô lạ", "đổi lượt", đoán theo vị trí quân) đã phủ gần hết phần lợi.
+
+## Lần 12 - đi lại ván trên app Cờ Tướng ohvui + quay màn hình (2026-10-28, 2026-11-02)
+
+Chạy trọn luồng trong app trên LDPlayer 720×1600 dpi 320: chia sẻ link YouTube → tải → tự căn lưới → nhận diện →
+"Đi lại trên app Cờ Tướng" (cài đặt mặc định, tốc độ Vừa, có quay màn hình). Chi tiết tính năng: `docs/auto-ohvui.md`.
+
+| Video | Nhận diện (nước / resync / thời gian) | Đi lại trên ohvui | Bấm lại (cú chạm bị nuốt) | Video quay | Khung cuối |
+|---|---|---|---|---|---|
+| r5I7QznIq_Q | 42 / 1 (lùi bàn) / 44 s, CNN | 41/41 trong 83 s | 6 | 540×1200, 4,7 khung/s | X6.1 ăn sĩ, ohvui báo "Chiến Thắng" |
+| yyCFmc83rLs | 99 / 0 / 96 s, kNN | 99/99 trong ~190 s | 7 | 540×1200, 40 khung/s | P5-6 = C5=6 trong biên bản |
+| JnRxBOtrcTQ | 87 / 0 / 60 s, kNN | 87/87 trong 146 s | 3 | 540×1200, 43 khung/s | M7.6 = H7+6 trong biên bản |
+
+- 3/3 ra MP4 đúng biên bản. Không cần sửa nước bằng tay: resync duy nhất (r5I7) là lùi bàn 1 nước, tự bỏ khỏi đường đi chính.
+- Lỗi tìm ra và đã sửa: lần chạy đầu yyCF dừng ở nước 1 vì Android từ chối một lần chụp màn hình (mã 4, chụp quá dày)
+  đúng lúc kiểm bàn cờ ban đầu, bước căn lưới bị bỏ qua và nước 1 bấm khi bàn chưa hiện. Nay chụp lại tối đa 3 lần,
+  thiếu ảnh ở bước căn lưới thì báo lỗi thay vì bỏ qua.
+- Số khung/s của video trên LD dao động theo phiên LD (4,7 ở phiên 2026-10-28; ~40 sau khi khởi động lại LD 2026-11-02,
+  cùng encoder phần mềm, cùng 540×1200). Cần đo trên máy thật.

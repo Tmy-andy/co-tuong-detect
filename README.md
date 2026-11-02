@@ -8,7 +8,7 @@ App Android nhận diện nước đi cờ tướng từ video, phát lại trê
 - Xử lý hoàn toàn on-device, không cần server.
 
 ## Trạng thái
-Giai đoạn 0–3 xong. Prototype Python (`proto/`) nhận link YouTube → tự căn lưới → nhận diện nước đi (kNN theo video hoặc CNN) và sinh dữ liệu train. App Android (`android/`) chạy end-to-end trên máy: link YouTube/file → kéo 4 góc + snap → nhận diện bằng CNN ONNX → phát lại trên bàn cờ (biên bản ký pháp WXF, chỉnh tốc độ) → tải video MP4.
+Giai đoạn 0–3 xong. Prototype Python (`proto/`) nhận link YouTube → tự căn lưới → nhận diện nước đi (kNN theo video hoặc CNN) và sinh dữ liệu train. App Android (`android/`) chạy end-to-end trên máy: link YouTube/file → kéo 4 góc + snap → nhận diện bằng CNN ONNX → phát lại trên bàn cờ (biên bản ký pháp WXF, chỉnh tốc độ) → tải video MP4 → đi lại ván trên app Cờ Tướng ohvui (chế độ Hai Người Chơi) kèm quay màn hình ([docs/auto-ohvui.md](docs/auto-ohvui.md)).
 Kết quả kiểm thử và các vòng cải tiến: [bench/REPORT.md](bench/REPORT.md).
 
 ## Cấu trúc
@@ -17,7 +17,7 @@ Kết quả kiểm thử và các vòng cải tiến: [bench/REPORT.md](bench/RE
 |---|---|
 | `bench/`, `bench2/`, `train3/` | Bộ video YouTube ngẫu nhiên để kiểm thử, `bench/REPORT.md` ghi kết quả |
 | `proto/` | Prototype Python: `fetch.py` link YouTube → mp4, `ingest.py` link → nhãn, `harvest.py` tự tìm video, `calib.py` căn lưới (`--auto`/`--gui`), `autogrid.py`, `run.py` video → nước đi, `board.py` luật cờ, `classify.py` (kNN + CNN), `moves.py`, `occlusion.py`, `train.py` |
-| `android/` | App Android: `core/` (luật, theo dõi nước đi, ký pháp WXF — Kotlin thuần, có test), `app/` (tải video, nhận diện, replay, xuất MP4) |
+| `android/` | App Android: `core/` (luật, theo dõi nước đi, ký pháp WXF — Kotlin thuần, có test), `app/` (tải video, nhận diện, replay, xuất MP4, đi lại trên ohvui qua Trợ năng + quay màn hình) |
 | `tools/` | `setup_android.ps1` cài toolchain, `build_android.ps1` build/cài APK lên LDPlayer, `serve_apk.py` phát APK qua mạng LAN cho điện thoại |
 | `web/` | Trang tải APK tĩnh (deploy Netlify): `index.html`, `logo.png`, `co-tuong.apk` (build copy vào, không đưa lên git) |
 | `models/` | CNN phân loại ô (`cell_cnn.pt`, `.onnx`, `classes.json`) |

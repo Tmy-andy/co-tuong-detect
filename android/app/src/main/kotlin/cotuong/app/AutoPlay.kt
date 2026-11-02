@@ -103,20 +103,8 @@ class AutoPlayService : AccessibilityService() {
     // Screenshot of the ohvui window (Android 11+), null where the platform has no accessibility screenshots
     private suspend fun shot(win: Rect): Ohvui.Shot? {
         if (Build.VERSION.SDK_INT < 30) return null
-        val wait = 360 - (System.currentTimeMillis() - lastShot)
-        if (wait > 0) delay(wait)
-        lastShot = System.currentTimeMillis()
-        val bmp = suspendCancellableCoroutine<Bitmap?> { cont ->
-            takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
-                override fun onSuccess(r: ScreenshotResult) {
-                    val hw = Bitmap.wrapHardwareBuffer(r.hardwareBuffer, r.colorSpace)
-                    val sw = hw?.copy(Bitmap.Config.ARGB_8888, false)
-                    hw?.recycle(); r.hardwareBuffer.close()
-                    if (cont.isActive) cont.resume(sw)
-                }
-                override fun onFailure(code: Int) { Log.w("cotuong", "screenshot failed $code"); if (cont.isActive) cont.resume(null) }
-            })
-        } ?: return null
+        // The system refuses shots that come too close together (code 4): try again a little later
+        val bmp = (0 until 3).firstNotNullOfOrNull { k -> if (k > 0) delay(400); grab() } ?: return null
         // Window crop, downscaled to at most 720 px wide into a reused buffer (full-size frames run the heap out)
         val x = win.left.coerceIn(0, bmp.width - 1); val y = win.top.coerceIn(0, bmp.height - 1)
         val cw = minOf(win.width(), bmp.width - x); val ch = minOf(win.height(), bmp.height - y)
@@ -130,6 +118,24 @@ class AutoPlayService : AccessibilityService() {
         if (crop !== bmp) crop.recycle()
         bmp.recycle()
         return Ohvui.Shot(px, w, h, scale)
+    }
+
+    @androidx.annotation.RequiresApi(30)
+    private suspend fun grab(): Bitmap? {
+        val wait = 360 - (System.currentTimeMillis() - lastShot)
+        if (wait > 0) delay(wait)
+        lastShot = System.currentTimeMillis()
+        return suspendCancellableCoroutine<Bitmap?> { cont ->
+            takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+                override fun onSuccess(r: ScreenshotResult) {
+                    val hw = Bitmap.wrapHardwareBuffer(r.hardwareBuffer, r.colorSpace)
+                    val sw = hw?.copy(Bitmap.Config.ARGB_8888, false)
+                    hw?.recycle(); r.hardwareBuffer.close()
+                    if (cont.isActive) cont.resume(sw)
+                }
+                override fun onFailure(code: Int) { Log.w("cotuong", "screenshot failed $code"); if (cont.isActive) cont.resume(null) }
+            })
+        }
     }
 
     private var buffer: IntArray? = null
@@ -262,7 +268,7 @@ class AutoPlayService : AccessibilityService() {
         suspend fun fit(state: String, bb: Boolean, err: String) {
             if (Build.VERSION.SDK_INT < 30) return
             repeat(8) {
-                val sh = shot(win) ?: return
+                val sh = shot(win) ?: error("Không chụp được màn hình")
                 val (g, miss) = withContext(Dispatchers.Default) { Ohvui.fitGrid(sh, l.grid, Ohvui.expectedCells(state, bb)) }
                 Log.i("cotuong", "autoplay grid fit: $miss off")
                 if (miss == 0) { grid = g; return }

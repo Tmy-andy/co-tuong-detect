@@ -76,7 +76,7 @@ Android 10 (không có `takeScreenshot`): đi theo thời gian cố định, kh�
 | 5 | `AutoPlayService` tap theo luồng trên | Ván đi đúng hết trên LD | Đạt ở 1080×2340: `out/2.moves.json` 25/25 (3 lần), `OkJ7evGqo6I` 41/41 |
 | 6 | `RecordService` quay song song | MP4 từ màn chính ohvui đến nước cuối | Đạt: MP4 720×1560 trong `Movies/CoTuong`, khung cuối đúng thế cờ |
 | 7 | Kiểm tra sau mỗi nước | Lệch → bấm lại / dừng | Đạt: bấm lại khi cú chạm bị nuốt; chen tay 1 nước đen sau nước 5 → app dừng ở nước 6, báo "Dừng ở nước 6/25" |
-| 8 | 3 video bench từ đầu đến cuối, ghi `bench/REPORT.md` | 3/3 ra MP4 đúng biên bản | Chưa |
+| 8 | 3 video bench từ đầu đến cuối, ghi `bench/REPORT.md` | 3/3 ra MP4 đúng biên bản | Đạt trên LD 720×1600: r5I7 41/41, yyCF 99/99, JnRx 87/87 (`bench/REPORT.md` lần 12) |
 | 9 | Lặp cho 720×1600, rồi máy thật theo bảng thiết bị | Mỗi máy 3/3 đạt | LD 720×1600 dpi 320: 25/25, 41/41 (3 lần, gồm ohvui đang mở giữa ván và ohvui chưa mở). Máy thật: chưa |
 | 10 | Trường hợp B (Xếp Quân) | Lập kế hoạch riêng | Chưa |
 
@@ -89,4 +89,5 @@ Android 10 (không có `takeScreenshot`): đi theo thời gian cố định, kh�
 - **Đang có ván dở trong ohvui**: xử lý bằng nút Không ở hộp "chơi tiếp?"; nếu kẹt ở màn khác > 5 s thì bấm ← thoát rồi Có.
   Hộp "chơi tiếp?" có lúc hiện không tối nền phía sau → nhận theo thân hộp màu kem (ảnh mẫu `fhd_confirm_undimmed.png`).
 - **Quảng cáo mở ứng dụng**: ohvui hiện quảng cáo toàn màn khi được đưa từ nền lên; có nút "Tiếp tục đến ứng dụng" đọc được qua Trợ năng.
-- **Video trên LD giật**: LD chỉ có encoder phần mềm (`c2.android.avc.encoder`): 720×1600 ≈ 1,6 khung/s, 540×1200 ≈ 3,8, 360×800 ≈ 9 (ohvui vẫn vẽ 60 khung/s). Máy thật có encoder phần cứng, cần đo lại trên máy.
+- **Android từ chối chụp màn hình** khi chụp quá dày (mã 4): `shot()` chụp lại tối đa 3 lần; bước căn lưới thiếu ảnh thì báo lỗi, không bỏ qua.
+- **Video trên LD giật**: LD chỉ có encoder phần mềm (`c2.android.avc.encoder`): 720×1600 ≈ 1,6 khung/s, 540×1200 ≈ 3,8, 360×800 ≈ 9 (ohvui vẫn vẽ 60 khung/s). Sau khi khởi động lại LD (2026-11-02) cùng 540×1200 đo được ~40 khung/s, nên số này dao động theo phiên LD. Máy thật có encoder phần cứng, cần đo lại trên máy.
