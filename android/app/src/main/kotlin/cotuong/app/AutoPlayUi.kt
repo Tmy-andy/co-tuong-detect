@@ -2,6 +2,8 @@ package cotuong.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -84,9 +86,13 @@ fun AccessibilityDialog(onOpen: () -> Unit, onDismiss: () -> Unit) {
         title = { Text("Bật quyền Trợ năng", style = MaterialTheme.typography.titleLarge) },
         text = {
             Text("App cần quyền Trợ năng để tự bấm nước đi vào app Cờ Tướng.\n\n" +
-                "1. Mở Cài đặt → Trợ năng → Ứng dụng đã cài đặt.\n2. Chọn \"Cờ Tướng tự đi quân\" và bật.\n\n" +
-                "Nếu mục bị khoá (Android 13 trở lên): vào Cài đặt → Ứng dụng → Cờ Tướng → ⋮ → \"Cho phép cài đặt hạn chế\", rồi bật lại.",
-                style = MaterialTheme.typography.bodyMedium, fontSize = 15.sp)
+                "1. Mở Cài đặt → Hỗ trợ tiếp cận (Trợ năng) → Ứng dụng đã tải xuống.\n2. Chọn \"Cờ Tướng tự đi quân\" và bật.\n\n" +
+                "Nếu mục bị mờ hoặc báo \"Ứng dụng đã bị từ chối cấp quyền\": Android 13 trở lên khoá quyền này với app cài bằng file APK, không phải lỗi app. Mở khoá như sau:\n" +
+                "1. Vào Cài đặt → Ứng dụng (có máy phải vào thêm Quản lý ứng dụng) → Cờ Tướng.\n" +
+                "2. Bật mục \"Cho phép cài đặt hạn chế\" (Redmi/Xiaomi ghi \"Cho phép cài đặt giới hạn\"). Không thấy mục này thì bấm dấu ⋮ ở góc trên bên phải để tìm. Máy có thể hỏi vân tay hoặc mật khẩu.\n" +
+                "3. Quay lại Hỗ trợ tiếp cận → Ứng dụng đã tải xuống → \"Cờ Tướng tự đi quân\" và bật lên.",
+                style = MaterialTheme.typography.bodyMedium, fontSize = 15.sp,
+                modifier = Modifier.verticalScroll(rememberScrollState()))
         },
         confirmButton = { TextButton(onOpen) { Text("Mở Cài đặt", color = Wood.Red) } },
         dismissButton = { TextButton(onDismiss) { Text("Để sau", color = Wood.Ink2) } })
