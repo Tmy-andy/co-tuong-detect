@@ -14,27 +14,51 @@ object Ohvui {
         fun point(c: Int, r: Int) = Pt(x0 + dx * c, y0 + dy * r)
     }
 
-    // ohvui points in pixels for a w x h window; dialogs and buttons scale with the window, board and menu with its width (measured at 720x1600 and 1080x2340)
-    class Layout(val w: Int, val h: Int) {
+    // ohvui points in pixels for a w x h window; main screen scales with the window, board and menu with its width (measured at 720x1600 and 1080x2340)
+    // Dialogs scale with the width around their vertical centre dialogMid, which sits off the window centre on some phones (Redmi Note 14+)
+    class Layout(val w: Int, val h: Int, val dialogMid: Float = h * DIALOG_MID) {
         private fun f(x: Float, y: Float) = Pt(x * w, y * h)
+        private fun dy(y: Float) = dialogMid + (y - DIALOG_MID) * (1600f / 720f) * w
+        private fun d(x: Float, y: Float) = Pt(x * w, dy(y))
+        fun withDialog(mid: Float) = Layout(w, h, mid)
         val twoPlayers = f(0.58f, 0.575f)
-        val confirmYes = f(0.286f, 0.622f)
-        val confirmNo = f(0.714f, 0.622f)
-        val red = f(0.625f, 0.468f)
-        val black = f(0.789f, 0.468f)
-        val firstNext = f(0.807f, 0.562f)
-        val start = f(0.5f, 0.667f)
+        val confirmYes = d(0.286f, 0.622f)
+        val confirmNo = d(0.714f, 0.622f)
+        val red = d(0.625f, 0.468f)
+        val black = d(0.789f, 0.468f)
+        val firstNext = d(0.807f, 0.562f)
+        val start = d(0.5f, 0.667f)
         val exit = f(0.085f, 0.942f)
         val menu = f(0.233f, 0.942f)
         val flipBoard = Pt(0.439f * w, menu.y - 0.423f * w)
         val flipPieces = Pt(0.439f * w, menu.y - 0.295f * w)
-        val header = f(0.5f, 0.2925f)
+        val header = d(0.5f, 0.2865f)
         val dialogBody = f(0.08f, 0.4f)
         val logo = f(0.458f, 0.206f)
         val twoPlayersWood = f(0.778f, 0.578f)
-        val firstLabel = floatArrayOf(0.593f * w, 0.549f * h, 0.769f * w, 0.575f * h)
+        val firstLabel = floatArrayOf(0.593f * w, dy(0.549f), 0.769f * w, dy(0.575f))
         val grid: Grid = (0.1106f * w).let { dx -> Grid(0.0583f * w, 0.5405f * h - 4.5f * 0.99f * dx, dx, 0.99f * dx) }
     }
+
+    // Dialog centre as a fraction of the window height at 720x1600
+    private const val DIALOG_MID = 0.504f
+
+    // Vertical centre of the open dialog: the cream run through the body sample point on its column, null when no dialog is there
+    fun dialogMid(shot: Shot, l: Layout): Float? {
+        val x = l.dialogBody.x.roundToInt(); val y0 = l.dialogBody.y.roundToInt()
+        fun cream(y: Int) = shot.rgb(x, y).let { c -> ((c shr 16) and 255) > 220 && ((c shr 8) and 255) > 190 && (c and 255) > 130 }
+        if (!cream(y0)) return null
+        val gap = maxOf(2, (l.h * 0.01f).toInt())
+        fun edge(step: Int): Int {
+            var y = y0; var last = y0
+            while (y in 0 until l.h && Math.abs(y - last) <= gap) { if (cream(y)) last = y; y += step }
+            return last
+        }
+        return (edge(-1) + edge(1)) / 2f
+    }
+
+    // Layout with the dialog points moved onto the dialog in the shot
+    fun dialogLayout(shot: Shot, l: Layout) = dialogMid(shot, l)?.let { l.withDialog(it) } ?: l
 
     enum class Side { AUTO, RED, BLACK }
 
@@ -177,7 +201,7 @@ object Ohvui {
 
     // Which ohvui screen a screenshot shows; OTHER covers the board, menus, splash and ads
     fun screenOf(shot: Shot, l: Layout): Screen {
-        val body = shot.mean(l.dialogBody); val head = shot.mean(l.header)
+        val body = shot.mean(l.dialogBody); val head = shot.mean(dialogLayout(shot, l).header)
         if (body.cream() && head.orange()) return Screen.NEW_GAME
         // ohvui sometimes shows this box without dimming the main screen behind it
         if (body.cream()) return Screen.CONFIRM
@@ -190,7 +214,7 @@ object Ohvui {
 
     // Current "Đi Trước" value in the New Game box, told apart by the width of its label (ĐỎ < ĐEN < TỰ ĐỘNG)
     fun firstOf(shot: Shot, l: Layout): First {
-        val (x0, y0, x1, y1) = l.firstLabel.map { it.roundToInt() }
+        val (x0, y0, x1, y1) = dialogLayout(shot, l).firstLabel.map { it.roundToInt() }
         var lo = Int.MAX_VALUE; var hi = -1
         for (y in y0 until y1) for (x in x0 until x1) {
             val c = shot.rgb(x, y)

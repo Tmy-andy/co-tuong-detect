@@ -111,3 +111,24 @@ CẬP NHẬT 2026-11-02:
 - Sửa: Android từ chối chụp màn hình (mã 4) làm bỏ qua bước căn lưới → nước 1 bấm khi bàn chưa hiện. Nay chụp lại tối đa 3 lần.
 - Video LD lần này ~40 khung/s (trước 4,5) cùng 540x1200, dao động theo phiên LD.
 - Việc tiếp theo: 5 (máy thật).
+
+CẬP NHẬT 2026-11-02 (chiều, thử trên máy thật Redmi):
+- Tiêu đề app đổi từ font bút lông Kings sang Be Vietnam Pro đậm (Theme.kt; commit 178bba7). File font kings_regular còn để lại, chưa dùng.
+- Máy thật chặn bật Trợ năng: "Ứng dụng đã bị từ chối cấp quyền" (Android 13+ khoá quyền này với app cài từ APK).
+  Mở khoá: Cài đặt → Ứng dụng → Cờ Tướng → bật "Cho phép cài đặt hạn chế" (Redmi ghi "Cho phép cài đặt giới hạn";
+  máy khác có thể nằm trong menu ⋮) → quay lại Hỗ trợ tiếp cận → Ứng dụng đã tải xuống → bật "Cờ Tướng tự đi quân".
+  Dự phòng qua cáp: adb shell appops set cotuong.app ACCESS_RESTRICTED_SETTINGS allow
+- Hướng dẫn trên đã thêm vào hộp thoại "Bật quyền Trợ năng" của app (AutoPlayUi.kt; commit 9b01197)
+  và trang tải web/index.html (repo riêng co-tuong-app; commit 513ede2).
+- Build lại APK release 1.3.0 (cùng chứng chỉ ký, cài đè được), chép vào web/co-tuong.apk, push (commit e9f5349).
+- Chưa kiểm: cài APK mới lên máy thật, trang Netlify đã deploy bản mới chưa.
+- Việc tiếp theo: bật được Trợ năng trên Redmi rồi chạy tiếp việc 5 (máy thật).
+
+CẬP NHẬT 2026-11-03 (máy thật Redmi Note 14+ 5G, Android 15, 1220x2712):
+- Lỗi "mở ohvui rồi đứng": (1) Trợ năng bị MIUI đánh dấu Crashed sau khi vuốt app khỏi đa nhiệm / cài đè → phải tắt-bật lại
+  trong Cài đặt bổ sung → Hỗ trợ tiếp cận; (2) ohvui trên máy này chừa thanh trạng thái, vùng game là [0,104]-[1220,2712];
+  (3) hộp thoại ohvui nằm giữa màn, co theo chiều rộng, tâm lệch tùy máy (Redmi 0,488 vùng game, LD 0,503).
+- Sửa: AutoPlay.ohvuiWindow() lấy vùng view game thay vì cả cửa sổ; Ohvui.Layout tính điểm hộp thoại quanh tâm hộp đo trên ảnh
+  (Ohvui.dialogMid/dialogLayout). Thêm ảnh sample/ohvui/redmi_main.png, redmi_newgame_red.png vào OhvuiTest. 34 test đạt.
+- Kết quả Redmi: out/2 25/25 nước, "autoplay end: ok". Chưa thử trên Redmi: Xoay Bàn/Xoay Quân (nút menu đáy), ván dài.
+- Code CHƯA COMMIT, APK release mới chưa chép vào web/co-tuong.apk.

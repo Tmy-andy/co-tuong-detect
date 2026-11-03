@@ -140,13 +140,24 @@ class AutoPlayService : AccessibilityService() {
 
     private var buffer: IntArray? = null
 
-    // Bounds of the ohvui window; a window covering about the whole screen counts as the screen (some builds report it shifted)
+    // Bounds of the ohvui game view (below the status bar on some phones); one within 1.5% of the screen edges counts as the screen (some builds report it shifted)
     private fun ohvuiWindow(): Rect? {
-        val r = Rect()
-        windows.firstOrNull { it.root?.packageName == Ohvui.PACKAGE }?.let { it.getBoundsInScreen(r) } ?: return null
+        val root = windows.firstOrNull { it.root?.packageName == Ohvui.PACKAGE }?.root ?: return null
+        val r = Rect().also { root.getBoundsInScreen(it) }
         if (r.isEmpty) return null
+        var best = Rect(r)
+        val b = Rect()
+        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 6) return
+            n.getBoundsInScreen(b)
+            if (b.width() >= r.width() * 0.9f && b.height() >= r.height() * 0.8f && b.width().toLong() * b.height() < best.width().toLong() * best.height()) best.set(b)
+            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+        }
+        walk(root, 0)
         val s = screenRect()
-        return if (r.width() >= s.width() * 0.95f && r.height() >= s.height() * 0.95f) s else r
+        val tol = s.height() * 0.015f
+        val near = Math.abs(best.left - s.left) <= tol && Math.abs(best.top - s.top) <= tol && Math.abs(best.right - s.right) <= tol && Math.abs(best.bottom - s.bottom) <= tol
+        return if (near) s else best
     }
 
     // Closes a full-screen ad shown by ohvui (ads are native views, the game itself has none); true when one was found
@@ -224,6 +235,8 @@ class AutoPlayService : AccessibilityService() {
             var last: Ohvui.Screen? = null
             while (true) {
                 if (System.currentTimeMillis() - t0 > 45_000) error("Không vào được ván mới trong app Cờ Tướng")
+                // The game view can settle below the status bar only after the splash
+                ohvuiWindow()?.takeIf { it != win }?.let { win = it; l = Ohvui.Layout(win.width(), win.height()); grid = l.grid }
                 val sh = shot(win) ?: error("Không chụp được màn hình")
                 val screen = Ohvui.screenOf(sh, l)
                 Log.i("cotuong", "autoplay screen $screen win=$win shot=${sh.w}x${sh.h} head=${sh.mean(l.header)} body=${sh.mean(l.dialogBody)} logo=${sh.mean(l.logo)}")
@@ -231,27 +244,28 @@ class AutoPlayService : AccessibilityService() {
                 val stable = screen == last
                 last = screen
                 if (!stable && screen != Ohvui.Screen.OTHER) continue
+                val d = Ohvui.dialogLayout(sh, l)
                 when (screen) {
                     Ohvui.Screen.MAIN -> { others = 0; tapAt(l.twoPlayers); last = null; delay(900) }
-                    Ohvui.Screen.CONFIRM -> { others = 0; tapAt(l.confirmNo); last = null; delay(900) }
+                    Ohvui.Screen.CONFIRM -> { others = 0; tapAt(d.confirmNo); last = null; delay(900) }
                     Ohvui.Screen.NEW_GAME -> {
-                        tapAt(if (pickBlack) l.black else l.red); delay(500)
+                        tapAt(if (pickBlack) d.black else d.red); delay(500)
                         val want = if (req.blackFirst) Ohvui.First.BLACK else Ohvui.First.RED
                         var set = false
                         for (k in 0 until 4) {
                             val f = Ohvui.firstOf(shot(win) ?: error("Không chụp được màn hình"), l)
                             if (f == want) { set = true; break }
-                            tapAt(l.firstNext); delay(500)
+                            tapAt(d.firstNext); delay(500)
                         }
                         if (!set) error("Không chỉnh được ô Đi Trước")
-                        tapAt(l.start); delay(1200)
+                        tapAt(d.start); delay(1200)
                         return
                     }
                     // Splash, ads, or a game left open: wait, then leave it through its exit button
                     Ohvui.Screen.OTHER -> {
                         if (closeAd()) { others = 0; delay(1200); continue }
                         others++
-                        if (others == 8) { tapAt(l.exit); delay(1200); val c = shot(win); if (c != null && Ohvui.screenOf(c, l) == Ohvui.Screen.CONFIRM) { tapAt(l.confirmYes); delay(2000) } }
+                        if (others == 8) { tapAt(l.exit); delay(1200); val c = shot(win); if (c != null && Ohvui.screenOf(c, l) == Ohvui.Screen.CONFIRM) { tapAt(Ohvui.dialogLayout(c, l).confirmYes); delay(2000) } }
                         else delay(700)
                     }
                 }

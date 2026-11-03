@@ -77,8 +77,8 @@ class OhvuiTest {
 
     @Test fun screensAreRecognized() {
         for ((name, want) in listOf(
-            "hd_main" to Ohvui.Screen.MAIN, "fhd_main" to Ohvui.Screen.MAIN,
-            "hd_newgame_red" to Ohvui.Screen.NEW_GAME, "fhd_newgame_red" to Ohvui.Screen.NEW_GAME,
+            "hd_main" to Ohvui.Screen.MAIN, "fhd_main" to Ohvui.Screen.MAIN, "redmi_main" to Ohvui.Screen.MAIN,
+            "hd_newgame_red" to Ohvui.Screen.NEW_GAME, "fhd_newgame_red" to Ohvui.Screen.NEW_GAME, "redmi_newgame_red" to Ohvui.Screen.NEW_GAME,
             "hd_confirm" to Ohvui.Screen.CONFIRM, "fhd_confirm" to Ohvui.Screen.CONFIRM, "fhd_confirm_undimmed" to Ohvui.Screen.CONFIRM,
             "hd_board_red" to Ohvui.Screen.OTHER, "fhd_board_red" to Ohvui.Screen.OTHER,
         )) {
@@ -89,7 +89,7 @@ class OhvuiTest {
 
     @Test fun firstMoverLabel() {
         for ((name, want) in listOf(
-            "hd_newgame_red" to Ohvui.First.RED, "fhd_newgame_red" to Ohvui.First.RED,
+            "hd_newgame_red" to Ohvui.First.RED, "fhd_newgame_red" to Ohvui.First.RED, "redmi_newgame_red" to Ohvui.First.RED,
             "fhd_newgame_first_black" to Ohvui.First.BLACK, "fhd_newgame_first_auto" to Ohvui.First.AUTO,
         )) {
             val s = shot(name)
